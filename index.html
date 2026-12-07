@@ -979,7 +979,7 @@
     // ==========================================================================
     // 상수 및 로컬 스토리지 키 정의
     // ==========================================================================
-    const GEMINI_MODEL = "gemini-3.5-flash-lite";
+    const GEMINI_MODEL = "gemini-3.8-flash";
     const TARGET_COUNTS = { "1": 25, "2": 15, "3": 5, "4": 5 };
     const FORBIDDEN_WORDS = [
       "완벽", "동학년 대비", "탁월", "영재성", "단연",
@@ -1735,7 +1735,7 @@
         }
         if (pendingNo !== null) {
           const name = line.trim();
-          if (name !== "성명" && name !== "이름") students.push({ no: pendingNo, name });
+          if (name !== "성명" && name !== "이름") students.push({ no, name });
           pendingNo = null;
         } else {
           return alert(`출석 번호 없이 이름만 입력된 줄("${line}")이 있어 저장을 거절했습니다.`);
