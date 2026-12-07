@@ -1,0 +1,3532 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>민주쌤의 교과 평어 도우미</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pako@2.1.0/dist/pako.min.js"></script>
+  <style>
+    :root {
+      --primary: #ffcb46;
+      --primary-hover: #ffe286;
+      --bg: #fff7df;
+      --card: #fffefa;
+      --border: #242138;
+      --text: #242138;
+      --muted: #575366;
+      --blue: #b5e7ff;
+      --mint: #bcebd8;
+      --coral: #ffc0ac;
+    }
+    * { box-sizing: border-box; font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif; }
+    body {
+      margin: 0;
+      color: var(--text);
+      padding: clamp(12px, 3vw, 30px);
+      background: radial-gradient(#e8dabb 1px, transparent 1px) 0 0 / 16px 16px var(--bg);
+    }
+    .container { max-width: 1120px; margin: 0 auto; }
+    header, .card {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 18px;
+      box-shadow: 5px 5px 0 var(--border);
+      padding: clamp(14px, 3vw, 24px);
+      margin-bottom: 22px;
+    }
+
+    /* 상단 헤더 2단 정돈 레이아웃 */
+    header {
+      display: flex;
+      flex-direction: column;
+      background: #8bd6fa;
+      gap: 14px;
+    }
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    header h1 { margin: 0; color: var(--text); font-size: clamp(20px, 3vw, 29px); font-weight: 850; }
+    header h1::before { content: "✏️ "; }
+    .header-badges {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+    }
+    .badge {
+      font-size: 12.5px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: white;
+      color: var(--text);
+      border: 2px solid var(--border);
+      font-weight: 750;
+      white-space: nowrap;
+    }
+    .header-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 10px 14px;
+      background: #fffefa;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 3px 3px 0 var(--border);
+    }
+    .toolbar-left, .toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .toolbar-left input[type="text"] {
+      width: 210px;
+      padding: 7px 11px;
+      font-size: 13px;
+      background: #fffdf5;
+    }
+    .header-toolbar button {
+      padding: 7px 12px;
+      font-size: 13px;
+      box-shadow: 2px 2px 0 var(--border);
+    }
+
+    .card h2 { margin: 0 0 12px 0; font-size: 17px; font-weight: 800; display: flex; align-items: center; gap: 8px; line-height: 1.4; }
+    .step-num {
+      min-width: 30px; width: 30px; height: 30px;
+      border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 800;
+      border: 2px solid var(--border); color: var(--text);
+      box-shadow: 2px 2px 0 var(--border);
+    }
+    .card:nth-of-type(1) .step-num { background: var(--blue); }
+    .card:nth-of-type(2) .step-num { background: var(--mint); }
+    .card:nth-of-type(3) .step-num { background: var(--coral); }
+    .card:nth-of-type(4) .step-num { background: var(--primary); }
+
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    input[type="text"], input[type="password"], select {
+      padding: 10px 12px;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      flex: 1;
+      min-width: 0;
+      background: #fffdf5;
+      color: var(--text);
+    }
+    textarea {
+      width: 100%;
+      padding: 12px;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      font-size: 13.5px;
+      resize: vertical;
+      line-height: 1.5;
+      font-family: inherit;
+      background: #fffdf5;
+      color: var(--text);
+    }
+    button, .tab-btn {
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 14px;
+      cursor: pointer;
+      background: var(--primary);
+      border: 2px solid var(--border);
+      color: var(--text);
+      box-shadow: 3px 3px 0 var(--border);
+      font-weight: 750;
+      transition: 0.15s;
+    }
+    button:hover { background: var(--primary-hover); transform: translateY(-1px); }
+    button:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--border); }
+    button.secondary { background: var(--mint); }
+    button.secondary:hover { background: #d3f6e9; }
+    button.danger { background: var(--coral); }
+    button.guide-btn { background: var(--primary); }
+    button.mini-btn { padding: 5px 9px; font-size: 12px; background: var(--blue); box-shadow: 2px 2px 0 var(--border); white-space: nowrap; }
+    button:disabled, button:disabled:hover { background: #e3e1e7; box-shadow: none; transform: none; cursor: not-allowed; }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .tab-btn { background: white; padding: 7px 14px; font-size: 13px; border-radius: 6px; }
+    .tab-btn.active { background: var(--blue); }
+
+    .drop-zone {
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      padding: 22px 16px;
+      text-align: center;
+      background: #f0faff;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .drop-zone:hover, .drop-zone.dragover {
+      background: #d6f2ff;
+      border-style: solid;
+      transform: translateY(-1px);
+    }
+    .help { font-size: 13px; color: var(--muted); margin: 6px 0 0 0; line-height: 1.55; }
+    .api-guide-box {
+      margin-top: 10px;
+      padding: 10px 14px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      background: #f0faff;
+      font-size: 13px;
+      line-height: 1.6;
+      font-weight: 600;
+    }
+
+    .subject-list { margin-top: 14px; display: grid; gap: 10px; }
+    .subject-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 14px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      background: #fffdf5;
+      gap: 12px;
+      overflow-wrap: anywhere;
+    }
+    .student-preview {
+      max-height: 140px;
+      overflow-y: auto;
+      margin-top: 10px;
+      font-size: 13px;
+      background: #fffdf5;
+      padding: 10px;
+      border-radius: 8px;
+      border: 2px solid var(--border);
+    }
+
+    .review-box, .staging-box, .report-box, .resume-banner {
+      margin-top: 16px;
+      padding: 16px;
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      background: #fffdf5;
+      box-shadow: 3px 3px 0 var(--border);
+    }
+    .resume-banner { background: #fff2b9; }
+    .review-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .summary-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .chip {
+      padding: 4px 10px;
+      border: 2px solid var(--border);
+      border-radius: 999px;
+      background: var(--mint);
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+    .unit-edit-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      padding: 10px;
+      margin-bottom: 8px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      background: #ffffff;
+    }
+    .unit-edit-row input[type="text"] { padding: 7px 10px; font-size: 13.5px; }
+    .unit-status-pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 8px;
+      border: 2px solid var(--border);
+      background: #f1f5f9;
+      white-space: nowrap;
+    }
+    .unit-status-pill.ok { background: var(--mint); }
+    .unit-status-pill.fail { background: var(--coral); }
+    .unit-status-pill.running { background: var(--primary); }
+
+    .privacy-notice {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 5px 10px;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      background: var(--coral);
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    .progress-box {
+      display: none;
+      margin-top: 14px;
+      padding: 14px;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      background: var(--blue);
+      box-shadow: 3px 3px 0 var(--border);
+    }
+    .progress-bar-bg {
+      width: 100%;
+      height: 14px;
+      border: 2px solid var(--border);
+      background: #ffffff;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .progress-bar-fill { height: 100%; width: 0%; background: var(--primary); transition: width 0.3s; }
+
+    .select-all-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      margin-bottom: 10px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      background: var(--blue);
+      font-size: 13px;
+      font-weight: 750;
+      cursor: pointer;
+    }
+
+    .overwrite-option {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 10px;
+      padding: 7px 12px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      background: #fffdf5;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* 3단계: 브라우저 내 점수 입력 및 평어 직접 수정 테이블 */
+    .grid-wrapper {
+      margin-top: 14px;
+      overflow-x: auto;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      background: #ffffff;
+    }
+    table.score-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+    table.score-table th, table.score-table td {
+      border: 1px solid #cbd5e1;
+      padding: 8px 10px;
+      vertical-align: middle;
+    }
+    table.score-table th {
+      background: #7986CB;
+      color: #ffffff;
+      font-weight: 800;
+      text-align: center;
+      white-space: nowrap;
+    }
+    table.score-table td.center { text-align: center; }
+    table.score-table input.grade-input {
+      width: 54px;
+      padding: 5px;
+      text-align: center;
+      font-weight: 700;
+      border: 2px solid var(--border);
+      border-radius: 6px;
+      background: #fffdf5;
+    }
+    table.score-table input.grade-input:focus {
+      background: var(--primary-hover);
+      outline: 2px solid #2654b4;
+    }
+    table.score-table td.report-cell {
+      min-width: 380px;
+      padding: 6px 8px;
+    }
+    textarea.report-editor {
+      width: 100%;
+      min-height: 58px;
+      padding: 8px 10px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 13.5px;
+      line-height: 1.5;
+      background: #fffdf5;
+      color: var(--text);
+      resize: vertical;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    textarea.report-editor:focus {
+      border: 2px solid var(--border);
+      background: #ffffff;
+      outline: none;
+    }
+    .report-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 3px;
+      padding: 0 2px;
+    }
+    .modified-tag {
+      display: inline-block;
+      margin-left: 4px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--primary);
+      border: 1px solid var(--border);
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .manual-tag {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--mint);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 750;
+    }
+
+    /* 사용 설명서 모달 팝업 스타일 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(36, 33, 56, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 2000;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 800px;
+      max-height: 86vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 18px;
+      box-shadow: 7px 7px 0 var(--border);
+      overflow: hidden;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 20px;
+      background: #8bd6fa;
+      border-bottom: 2px solid var(--border);
+      gap: 10px;
+    }
+    .modal-header h3 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 850;
+    }
+    .modal-body {
+      padding: 20px;
+      overflow-y: auto;
+      line-height: 1.65;
+      font-size: 14px;
+    }
+    .guide-section {
+      margin-bottom: 16px;
+      padding: 14px 16px;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      background: #fffdf5;
+    }
+    .guide-section h4 {
+      margin: 0 0 8px 0;
+      font-size: 15px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .guide-pill {
+      padding: 2px 9px;
+      border-radius: 999px;
+      border: 2px solid var(--border);
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .guide-section ul, .guide-section ol {
+      margin: 6px 0 0 0;
+      padding-left: 20px;
+    }
+    .guide-section li {
+      margin-bottom: 5px;
+    }
+    .api-step-box {
+      margin-top: 8px;
+      padding: 10px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      background: #f0faff;
+      font-size: 13.5px;
+    }
+    .modal-footer {
+      padding: 12px 20px;
+      border-top: 2px solid var(--border);
+      background: #fff7df;
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .status-bar {
+      position: fixed;
+      bottom: 20px;
+      right: 16px;
+      max-width: calc(100vw - 32px);
+      background: #fff2b9;
+      color: var(--text);
+      border: 2px solid var(--border);
+      box-shadow: 3px 3px 0 var(--border);
+      padding: 12px 18px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      display: none;
+      z-index: 999;
+      overflow-wrap: anywhere;
+    }
+    :where(button, input, textarea, select):focus-visible { outline: 3px solid #2654b4; outline-offset: 3px; }
+    @media (max-width: 680px) {
+      .header-toolbar { flex-direction: column; align-items: stretch; }
+      .toolbar-left, .toolbar-right { width: 100%; }
+      .toolbar-left input[type="text"] { flex: 1; width: auto; }
+      .row { align-items: stretch; }
+      .row > input[type="text"], .row > input[type="password"], .row > button { flex-basis: 100%; }
+    }
+
+    /* 3단계 그룹형 액션 툴바 & 드롭다운 메뉴 */
+    .step3-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 12px 14px;
+      background: #fffdf5;
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 3px 3px 0 var(--border);
+      margin-bottom: 12px;
+    }
+    .step3-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .step3-left label {
+      font-size: 13.5px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .step3-left select {
+      min-width: 170px;
+      padding: 8px 12px;
+      font-weight: 750;
+      background: #ffffff;
+    }
+    .step3-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .dropdown-group {
+      position: relative;
+      display: inline-block;
+    }
+    .dropdown-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 14px;
+      font-size: 13.5px;
+    }
+    .dropdown-trigger .caret {
+      font-size: 11px;
+      margin-left: 2px;
+    }
+    .dropdown-menu {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      min-width: 245px;
+      background: #fffefa;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 4px 4px 0 var(--border);
+      padding: 6px;
+      display: none;
+      z-index: 1200;
+    }
+    .dropdown-menu.open {
+      display: block;
+    }
+    .dropdown-item {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 1.5px solid transparent;
+      box-shadow: none;
+      padding: 9px 11px;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      margin-bottom: 3px;
+    }
+    .dropdown-item:last-child {
+      margin-bottom: 0;
+    }
+    .dropdown-item:hover {
+      background: #fff2b9;
+      border-color: var(--border);
+      transform: none;
+    }
+    .dropdown-item:active {
+      transform: none;
+      box-shadow: none;
+    }
+    .dropdown-item-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .dropdown-item-desc {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+    .excel-export-btn {
+      background: var(--blue);
+      padding: 9px 15px;
+      font-size: 13.5px;
+    }
+    .excel-export-btn:hover {
+      background: #d6f2ff;
+    }
+    @media (max-width: 680px) {
+      .step3-toolbar { flex-direction: column; align-items: stretch; }
+      .step3-left, .step3-actions { width: 100%; }
+      .dropdown-group, .dropdown-trigger, .excel-export-btn { width: 100%; justify-content: center; }
+      .dropdown-menu { width: 100%; }
+    }
+
+
+    .neis-drop-zone {
+      margin-top: 10px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 13.5px;
+    }
+
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <!-- 1단: 제목 및 현재 상태 배지 -->
+      <div class="header-top">
+        <div>
+          <h1>민주쌤의 교과 평어 도우미</h1>
+          <p class="help" style="color:#242138; font-weight:600;">평가계획서 분석부터 학생별 성취수준(1~4등급) 입력, 맞춤형 교과 평어 자동 산출 및 엑셀 출력까지 한 번에 해결하는 초등 교사 전용 업무 도우미입니다.</p>
+        </div>
+        <div class="header-badges">
+          <span class="badge" id="termBadge">학기 미지정</span>
+          <span class="badge" id="apiStatus">API 키 확인 중...</span>
+          <span class="badge" id="apiTestStatus" style="display:none;"></span>
+        </div>
+      </div>
+
+      <!-- 2단: 학기 설정 및 도구 모음 바 -->
+      <div class="header-toolbar">
+        <div class="toolbar-left">
+          <input type="text" id="termLabelInput" placeholder="학년도·학기 (예: 2026학년도 2학기)">
+          <button class="secondary" onclick="handleSaveTermLabel()">학기 저장</button>
+        </div>
+        <div class="toolbar-right">
+          <button class="guide-btn" onclick="openGuideModal()">📖 사용설명 보기</button>
+          <button class="secondary" onclick="handleExportBackupJson()">💾 백업</button>
+          <button class="secondary" onclick="document.getElementById('backupFileInput').click()">📂 복원</button>
+          <button class="danger" onclick="handleNewTermReset()">🔄 새 학기 리셋</button>
+          <input type="file" id="backupFileInput" accept=".json" style="display:none" onchange="handleImportBackupJson(event)">
+        </div>
+      </div>
+    </header>
+
+    <!-- 0단계: Gemini API 키 설정 -->
+    <div class="card">
+      <h2><span class="step-num">0</span> AI 분석 엔진 설정 (최초 1회만 등록)</h2>
+      <div class="row">
+        <input type="password" id="apiKeyInput" placeholder="Google AI Studio에서 발급받은 Gemini API 키 입력">
+        <button onclick="handleSaveApiKey()">API 키 저장</button>
+        <button class="secondary" id="testApiBtn" onclick="handleTestApiConnection()">연결 테스트</button>
+      </div>
+      <div class="api-guide-box">
+        API 키를 이미 저장했다면 입력칸이 비어 있어도 정상이에요.<br>
+        새 학기에도 키를 다시 넣지 말고 연결 테스트를 누르세요. ‘연결 테스트 성공’이 뜨면 저장된 키가 연결된 거예요.
+      </div>
+    </div>
+
+    <!-- 1단계: 학생 명렬표 등록 -->
+    <div class="card">
+      <h2><span class="step-num">1</span> 학생 명렬표 등록</h2>
+      <div class="tabs">
+        <button class="tab-btn active" id="stuTabTextBtn" onclick="switchStuTab('text')">텍스트 직접 붙여넣기</button>
+        <button class="tab-btn" id="stuTabFileBtn" onclick="switchStuTab('file')">파일 첨부 (.xlsx / .hwp / .hwpx)</button>
+      </div>
+
+      <div id="stuTextPane">
+        <textarea id="studentTextInput" rows="4" placeholder="엑셀이나 한글 표에서 번호와 이름을 복사해 그대로 붙여넣으세요.&#10;예시 1) 1 민주쌤&#10;예시 2) 번호와 이름이 한 줄씩 번갈아 있어도 자동 인식됩니다."></textarea>
+        <div class="row" style="margin-top: 8px;">
+          <button onclick="handleStudentText()">명렬표 미리보기 및 저장</button>
+        </div>
+      </div>
+
+      <div id="stuFilePane" style="display:none;">
+        <div class="drop-zone" id="studentDropZone" onclick="document.getElementById('studentFile').click()">
+          <strong>여기로 엑셀(.xlsx, .csv) 또는 한글(.hwp, .hwpx) 명렬표 파일을 드래그하거나 클릭해 선택하세요</strong>
+          <p class="help">엑셀 시트나 한글 표(번호·이름 열)가 들어 있는 파일을 올리면 인원 확인 후 저장합니다.</p>
+          <input type="file" id="studentFile" accept=".xlsx,.xls,.csv,.hwp,.hwpx" style="display:none" onchange="handleStudentFileChange(event)">
+        </div>
+      </div>
+
+      <p class="help">※ 학생 이름·점수·평어는 Gemini API로 절대 전송되지 않습니다. 빈 이름이나 중복 번호는 저장을 거절합니다.</p>
+      <div class="student-preview" id="studentPreview">등록된 학생 명렬표가 없습니다.</div>
+    </div>
+
+    <!-- 2단계: 평가도구 분류 -> 확인/수정 -> 단원별 생성 -> DB 반영 -->
+    <div class="card">
+      <h2><span class="step-num">2</span> 평가도구 분류 · 확인 · 평어 생성 및 DB 반영</h2>
+      <div class="privacy-notice">⚠️ 학생 개인 식별 정보가 없는 평가기준·성취기준 원문만 입력해 주세요</div>
+
+      <div class="resume-banner" id="resumeJobBanner" style="display:none;">
+        <div class="review-header" style="margin-bottom:0;">
+          <div>
+            <strong id="resumeJobTitle" style="font-size:14.5px;">미반영 활성 작업이 있습니다.</strong>
+            <div class="help" id="resumeJobDesc">새로고침 이전의 작업을 이어받아 실패·미생성 단원만 재시도하거나 완료 과목을 반영할 수 있습니다.</div>
+          </div>
+          <div class="row">
+            <button id="resumeJobBtn" onclick="handleResumeExistingJob()">기존 작업 이어받기</button>
+            <button class="danger" id="discardServerJobBtn" onclick="handleDiscardActiveJob()">임시 작업 비우기</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="tabs" style="margin-top: 12px;">
+        <button class="tab-btn active" id="evalTabTextBtn" onclick="switchEvalTab('text')">전과목 원문 텍스트 붙여넣기</button>
+        <button class="tab-btn" id="evalTabFileBtn" onclick="switchEvalTab('file')">평가계획서 파일 첨부 (.hwp / .hwpx / .pdf / .txt)</button>
+      </div>
+
+      <div id="evalTextPane">
+        <textarea id="evalTextInput" rows="7" placeholder="한글(.hwp) 평가계획서 문서를 열어서 전과목 원문을 복사(Ctrl+A → Ctrl+C)한 뒤 붙여넣으세요.&#10;먼저 [1단계: 원문에서 과목·단원 분류하기]를 누르면 DB에 쓰지 않고 분류 결과부터 보여줍니다."></textarea>
+        <div class="row" style="margin-top: 10px;">
+          <button id="classifyTextBtn" onclick="handleClassifyText()">1단계: 원문에서 과목·단원 분류하기</button>
+        </div>
+      </div>
+
+      <div id="evalFilePane" style="display:none;">
+        <div class="drop-zone" id="evalDropZone" onclick="document.getElementById('evalFile').click()">
+          <strong id="evalFileLabel">여기로 평가계획서 파일(.hwp, .hwpx, .pdf, .txt)을 드래그하거나 클릭하여 선택하세요</strong>
+          <p class="help">한글 표준 문서(.hwpx), PDF(.pdf), 텍스트(.txt) 파일을 바로 드래그해 올릴 수 있습니다.</p>
+          <input type="file" id="evalFile" accept=".hwp,.hwpx,.pdf,.txt" style="display:none" onchange="handleEvalFileChange(event)">
+        </div>
+        <div class="row" style="margin-top: 10px;">
+          <button id="classifyFileBtn" onclick="handleClassifyFile()">1단계: 첨부파일에서 과목·단원 분류하기</button>
+        </div>
+        <p class="help">
+          ※ 구형 .hwp 파일은 한글에서 본문을 복사해 위 [텍스트 붙여넣기] 탭을 이용하거나, [다른 이름으로 저장 → HWPX] 후 드래그해 주세요.
+        </p>
+      </div>
+
+      <!-- 분류 결과 확인 및 이름 수정 영역 -->
+      <div class="review-box" id="reviewBox" style="display:none;">
+        <div class="review-header">
+          <strong style="font-size: 15px;">📋 2단계: 분류 결과 확인 및 과목명·단원명 수정 (아직 운영 DB에 반영되지 않음)</strong>
+          <div class="row">
+            <button id="startGenBtn" onclick="handleStartGeneration(false)">평어 생성 시작 (25/15/5/5문장)</button>
+            <button class="danger" id="retryFailedBtn" style="display:none;" onclick="handleStartGeneration(true)">실패·미생성 단원만 재시도</button>
+          </div>
+        </div>
+        <div class="summary-chips" id="classifySummaryChips"></div>
+        <div id="duplicateWarningBox" style="display:none; color:#b91c1c; font-weight:700; font-size:13px; margin-bottom:10px;"></div>
+        <div id="classifiedUnitsList"></div>
+      </div>
+
+      <!-- 실시간 진행 상태 표시 -->
+      <div class="progress-box" id="progressBox">
+        <div id="progressText" style="font-size: 14px; font-weight: 800;">생성 준비 중...</div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="progressBarFill"></div>
+        </div>
+      </div>
+
+      <!-- 임시 생성 결과 검증 및 DB 반영 영역 -->
+      <div class="staging-box" id="stagingBox" style="display:none;">
+        <div class="review-header">
+          <strong style="font-size: 15px;">🛡️ 3단계: 생성 문장 검증 및 운영 DB 반영</strong>
+          <div class="row">
+            <button class="secondary" id="commitDbBtn" onclick="handleCommitToMainDB()">선택한 완료 과목 DB에 반영</button>
+            <button class="danger" id="discardStagingBtn" onclick="handleDiscardCurrentJob()">임시 결과 비우기</button>
+          </div>
+        </div>
+        <p class="help" style="margin-bottom: 10px;">
+          ※ 확정 목록의 <strong>모든 단원이 실패 없이 정확히 25/15/5/5문장을 충족한 과목만</strong> [반영 가능]으로 표시됩니다. 일부 과목만 먼저 반영해도 나머지 과목 작업은 유지됩니다.
+        </p>
+        <label class="select-all-bar" id="selectAllSubjectsLabel" style="display:none;">
+          <input type="checkbox" id="selectAllStagingCheck" style="width:17px; height:17px;" onchange="handleToggleSelectAllStaging(this.checked)">
+          <span>반영 가능 과목 전체선택</span>
+        </label>
+        <div id="stagingSubjectList"></div>
+      </div>
+
+      <!-- 현재 반영 완료된 운영 DB 목록 -->
+      <div style="margin-top: 18px;">
+        <strong style="font-size: 14.5px;">✅ 현재 반영된 운영 평어 DB 목록</strong>
+        <div class="subject-list" id="subjectList"></div>
+      </div>
+    </div>
+
+    <!-- 3단계: 점수 입력, 종합 평어 산출·직접 수정 및 엑셀(.xlsx) 내보내기 -->
+    <div class="card">
+      <h2><span class="step-num">3</span> 평가 점수 입력 · 종합 평어 산출 및 직접 수정 · 엑셀 다운로드</h2>
+
+      <!-- 3단계 정돈된 3그룹 액션 바 -->
+      <div class="step3-toolbar">
+        <div class="step3-left">
+          <label for="activeSubjectSelect">📚 작업 과목</label>
+          <select id="activeSubjectSelect" onchange="handleSelectSubjectTab()">
+            <option value="">과목 선택...</option>
+          </select>
+        </div>
+
+        <div class="step3-actions">
+          <!-- 그룹 1: 점수 가져오기 (나이스 엑셀 + 일반 엑셀 붙여넣기 통합) -->
+          <div class="dropdown-group" id="scoreImportDropdown">
+            <button type="button" class="secondary dropdown-trigger" onclick="toggleStep3Dropdown('scoreImportMenu', event)">
+              <span>📥 점수 가져오기</span>
+              <span class="caret">▼</span>
+            </button>
+            <div class="dropdown-menu" id="scoreImportMenu">
+              <button type="button" class="dropdown-item" onclick="closeAllStep3Dropdowns(); document.getElementById('neisScoreFileInput').click();">
+                <span class="dropdown-item-title">📄 나이스 교과평가 엑셀 불러오기</span>
+                <span class="dropdown-item-desc">나이스 출력물(.xlsx)의 평가 단계를 자동 변환</span>
+              </button>
+              <button type="button" class="dropdown-item" onclick="closeAllStep3Dropdowns(); handlePasteScoresPrompt();">
+                <span class="dropdown-item-title">📋 엑셀 점수 복사·붙여넣기</span>
+                <span class="dropdown-item-desc">1~4등급 숫자 열을 복사해 한 번에 입력</span>
+              </button>
+            </div>
+            <input type="file" id="neisScoreFileInput" accept=".xlsx,.xls,.csv" multiple style="display:none" onchange="handleNeisScoreFileChange(event)">
+          </div>
+
+          <!-- 그룹 2: 평어 산출하기 (현재 과목 산출 + 전체 과목 일괄 산출 통합) -->
+          <div class="dropdown-group" id="reportGenDropdown">
+            <button type="button" class="dropdown-trigger" onclick="toggleStep3Dropdown('reportGenMenu', event)">
+              <span>✨ 평어 산출하기</span>
+              <span class="caret">▼</span>
+            </button>
+            <div class="dropdown-menu" id="reportGenMenu">
+              <button type="button" class="dropdown-item" onclick="closeAllStep3Dropdowns(); handleGenerateCurrentSubjectReport();">
+                <span class="dropdown-item-title">✏️ 현재 과목만 평어 산출</span>
+                <span class="dropdown-item-desc">선택된 현재 과목의 학생 평어만 생성·갱신</span>
+              </button>
+              <button type="button" class="dropdown-item" onclick="closeAllStep3Dropdowns(); handleGenerateAllReports();">
+                <span class="dropdown-item-title">📚 전체 과목 일괄 산출</span>
+                <span class="dropdown-item-desc">등록된 모든 과목의 평어를 한 번에 생성</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 그룹 3: 최종 엑셀 추출 (단독 메인 버튼) -->
+          <button type="button" class="excel-export-btn" onclick="handleDownloadExcel()">
+            📊 엑셀(.xlsx) 다운로드
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <label class="overwrite-option">
+          <input type="checkbox" id="overwriteReportsCheck" style="width:16px; height:16px;">
+          <span>점수 미수정 학생의 기존 '교과별 종합 평어' 문장도 전부 덮어쓰기 (미체크 시 기존·직접 수정 문장 유지)</span>
+        </label>
+      </div>
+
+      <div class="drop-zone neis-drop-zone" id="neisScoreDropZone" onclick="document.getElementById('neisScoreFileInput').click()">
+        <strong>📥 나이스 교과평가 엑셀 파일(.xlsx, .xls, .csv)을 한 개 또는 여러 개 동시에 여기로 드래그하거나 클릭해 불러오세요</strong>
+      </div>
+
+      <p class="help">
+        • <strong>나이스 교과평가 엑셀 불러오기:</strong> 나이스에서 내려받은 교과별 평가 엑셀 파일을 올리면 <strong>교과를 자동 인식</strong>하여 해당 과목으로 자동 전환한 뒤 학생별 단계(<code>매우 우수</code>→1, <code>우수</code>→2, <code>보통</code>→3, <code>노력 요함</code>→4)를 자동 변환해 단원 점수 칸에 채웁니다.<br>
+        • <strong>화면에서 바로 평어 수정:</strong> 산출된 평어 칸을 클릭해 글자를 직접 고치면 <strong>실시간으로 자동 저장</strong>되며, 바로 엑셀 다운로드 시 수정된 문장으로 저장됩니다.
+      </p>
+
+      <div class="report-box" id="reportResultBox" style="display:none;"></div>
+      <div id="scoreGridContainer"></div>
+    </div>
+  </div>
+
+  <!-- 사용설명 보기 모달 팝업 -->
+  <div class="modal-backdrop" id="guideModalBackdrop" onclick="handleBackdropClick(event)">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="guideModalTitle">
+      <div class="modal-header">
+        <h3 id="guideModalTitle">📖 민주쌤의 교과 평어 도우미 — 사용 설명서</h3>
+        <button class="danger" onclick="closeGuideModal()">닫기 (ESC)</button>
+      </div>
+      <div class="modal-body">
+        <div class="guide-section">
+          <h4><span class="guide-pill" style="background:#b5e7ff;">0단계</span> Google Gemini API 키 발급 및 등록 방법 (최초 1회)</h4>
+          <div class="api-step-box">
+            <strong>🔑 무료 Gemini API 키 발급 순서</strong>
+            <ol>
+              <li>구글 계정으로 로그인한 상태에서 <strong>Google AI Studio</strong>(<code>aistudio.google.com</code>)에 접속합니다.</li>
+              <li>화면 왼쪽 메뉴 또는 상단의 <strong>[Get API key]</strong> 버튼을 클릭합니다.</li>
+              <li><strong>[Create API key]</strong>를 누르고 프로젝트를 선택한 뒤 생성된 키(<code>AIza...</code>로 시작하는 문자열)를 복사합니다.</li>
+              <li>이 프로그램의 <strong>0단계 입력칸</strong>에 붙여넣고 <strong>[API 키 저장]</strong>을 누른 뒤, <strong>[연결 테스트]</strong>를 눌러 <code>연결 테스트 성공</code>이 뜨면 완료입니다.</li>
+            </ol>
+            <div style="margin-top:6px; font-size:12.5px; color:#575366;">
+              ※ 동료 선생님께 이 주소를 공유할 때는 각 선생님이 본인 구글 계정으로 위 순서에 따라 키를 발급받아 입력하시면 됩니다. (한 번 저장하면 재접속·새 학기에도 재입력 없이 유지됩니다.)
+            </div>
+          </div>
+        </div>
+
+        <div class="guide-section">
+          <h4><span class="guide-pill" style="background:#bcebd8;">1단계</span> 학생 명렬표 등록</h4>
+          <ul>
+            <li><strong>텍스트 직접 붙여넣기:</strong> 엑셀이나 한글 표에서 번호와 이름을 복사해 붙여넣습니다. (<code>1 민주쌤</code> 형태 및 줄바꿈 교차 형태 모두 인식)</li>
+            <li><strong>엑셀·한글 파일 첨부:</strong> 번호와 성명이 들어 있는 엑셀(<code>.xlsx</code>, <code>.xls</code>, <code>.csv</code>)이나 한글(<code>.hwp</code>, <code>.hwpx</code>) 명렬표 파일을 드래그하거나 클릭해 바로 등록합니다.</li>
+            <li>빈 이름이 있거나 중복된 출석 번호가 발견되면 기존 명렬표를 보호하기 위해 저장이 차단됩니다.</li>
+          </ul>
+        </div>
+
+        <div class="guide-section">
+          <h4><span class="guide-pill" style="background:#ffc0ac;">2단계</span> 평가도구 분류 · 확인 · 평어 생성 및 DB 반영</h4>
+          <ul>
+            <li><strong>⚠️ 개인정보 제외:</strong> 학생 이름·학번이 없는 순수 평가기준·성취기준 원문만 입력해 주세요.</li>
+            <li><strong>① 과목·단원 자동 분류:</strong> 한글(<code>.hwp</code>) 평가계획서 본문 전체를 복사해 텍스트 탭에 넣거나, <code>.hwpx</code>, <code>.pdf</code>, <code>.txt</code> 파일을 드래그한 뒤 <strong>[1단계: 과목·단원 분류하기]</strong>를 누릅니다.</li>
+            <li><strong>② 이름 확인 및 평어 생성:</strong> 분류된 과목명·단원명을 확인(필요 시 수정)한 뒤 <strong>[평어 생성 시작]</strong>을 누르면 단원마다 <strong>1등급(25문장), 2등급(15문장), 3등급(5문장), 4등급(5문장)</strong>의 담백한 독립 장문(80~120자, <code>~함</code>·<code>~임</code> 종결)이 생성됩니다.</li>
+            <li><strong>③ 검증 및 DB 반영:</strong> 모든 단원이 <code>25/15/5/5</code> 기준을 충족한 과목만 <code>반영 가능</code>으로 표시됩니다. <strong>[반영 가능 과목 전체선택]</strong> 또는 개별 체크 후 <strong>[선택한 완료 과목 DB에 반영]</strong>을 누르세요.</li>
+          </ul>
+        </div>
+
+        <div class="guide-section">
+          <h4><span class="guide-pill" style="background:#ffcb46;">3단계</span> 점수 입력 · 평어 산출 및 직접 수정 · 엑셀 다운로드</h4>
+          <ul>
+            <li><strong>점수 입력 및 나이스 엑셀 불러오기:</strong> 각 단원 칸에 <code>1</code>~<code>4</code>를 직접 입력하거나, <strong>[📥 점수 가져오기 → 나이스 교과평가 엑셀 불러오기]</strong>를 누르거나 <strong>점수 입력 표 위 드롭존에 파일을 드래그</strong>하면 학생별 평가 단계가 자동 매핑됩니다.</li>
+            <li><strong>자동 산출 알고리즘:</strong> 가장 우수한 <strong>상위 2개 단원 추출</strong>(1단원 과목은 1문장) → 동일 등급 3개 이상 시 <strong>출석번호(번호 % 3)별 순환 분배</strong> → <strong>시트 단원 순서대로 오름차순 결합</strong> 규칙이 적용됩니다.</li>
+            <li><strong>직접 수정 및 개별 재산출:</strong> 산출된 평어 칸을 클릭해 직접 글자를 고치면 실시간 자동 저장되며, 특정 학생만 다시 뽑으려면 맨 오른쪽 <strong>[재산출]</strong> 버튼을 누르세요.</li>
+            <li><strong>엑셀 다운로드:</strong> 1번 시트에 <strong>[전과목_한눈에_보기]</strong> 요약표가, 2번 이후 시트에 과목별 상세 표가 파스텔톤 서식과 함께 저장됩니다.</li>
+          </ul>
+        </div>
+
+        <div class="guide-section" style="margin-bottom:0; background:#f0faff;">
+          <h4>💡 상단 도구 모음 활용 팁</h4>
+          <ul>
+            <li><strong>집 ↔ 학교 PC 이동:</strong> 상단 <strong>[💾 백업]</strong>으로 저장한 <code>.json</code> 파일을 다른 PC에서 <strong>[📂 복원]</strong>으로 불러오면 명렬표·평어 DB·점수가 그대로 복원됩니다.</li>
+            <li><strong>새 학기 시작:</strong> 기존 학기 백업과 엑셀 다운로드를 마친 뒤 <strong>[🔄 새 학기 리셋]</strong>을 누르면 <strong>API 키는 유지</strong>된 채 명렬표·DB·점수만 깨끗하게 초기화됩니다.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button onclick="closeGuideModal()">확인 및 닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="status-bar" id="statusBar"></div>
+
+  <script>
+    // ==========================================================================
+    // 상수 및 로컬 스토리지 키 정의
+    // ==========================================================================
+    const GEMINI_MODEL = "gemini-3.5-flash-lite";
+    const TARGET_COUNTS = { "1": 25, "2": 15, "3": 5, "4": 5 };
+    const FORBIDDEN_WORDS = [
+      "완벽", "동학년 대비", "탁월", "영재성", "단연",
+      "최고", "전문가 수준", "무척", "실수없이", "실수 없이"
+    ];
+
+    const STORAGE_KEYS = {
+      API_KEY: "pyeongeo_standalone_api_key",
+      TERM_LABEL: "pyeongeo_standalone_term_label",
+      STUDENTS: "pyeongeo_standalone_students",
+      MAIN_DB: "pyeongeo_standalone_main_db",
+      ACTIVE_JOB: "pyeongeo_standalone_active_job",
+      SCORES_DATA: "pyeongeo_standalone_scores"
+    };
+
+    let classifiedItems = [];
+    let currentJobId = "";
+    let isGenerating = false;
+    let selectedEvalFile = null;
+
+
+    // ==========================================================================
+    // 3단계 드롭다운 메뉴 제어
+    // ==========================================================================
+    function toggleStep3Dropdown(menuId, event) {
+      if (event) event.stopPropagation();
+      const targetMenu = document.getElementById(menuId);
+      const isCurrentlyOpen = targetMenu && targetMenu.classList.contains("open");
+      closeAllStep3Dropdowns();
+      if (targetMenu && !isCurrentlyOpen) {
+        targetMenu.classList.add("open");
+      }
+    }
+
+    function closeAllStep3Dropdowns() {
+      document.querySelectorAll(".dropdown-menu.open").forEach(menu => {
+        menu.classList.remove("open");
+      });
+    }
+
+    document.addEventListener("click", e => {
+      if (!e.target.closest(".dropdown-group")) {
+        closeAllStep3Dropdowns();
+      }
+    });
+
+    // ==========================================================================
+    // 사용 설명서 모달 제어
+    // ==========================================================================
+    function openGuideModal() {
+      document.getElementById("guideModalBackdrop").classList.add("open");
+    }
+
+    function closeGuideModal() {
+      document.getElementById("guideModalBackdrop").classList.remove("open");
+    }
+
+    function handleBackdropClick(event) {
+      if (event.target.id === "guideModalBackdrop") {
+        closeGuideModal();
+      }
+    }
+
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") {
+        closeGuideModal();
+      }
+    });
+
+    // ==========================================================================
+    // 유틸리티 및 스토리지 접근
+    // ==========================================================================
+    function loadJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function saveJson(key, value) {
+      localStorage.setItem(key, JSON.stringify(value));
+    }
+
+    function sanitizeErrorMessage(rawMsg) {
+      let msg = String(rawMsg || "");
+      msg = msg.replace(/AIza[0-9A-Za-z\-_]{10,}/g, "[REDACTED_KEY]");
+      msg = msg.replace(/key=[^&\s"']+/gi, "key=[REDACTED]");
+      return msg;
+    }
+
+    function showStatus(msg, duration = 0) {
+      const bar = document.getElementById("statusBar");
+      bar.textContent = msg;
+      bar.style.display = "block";
+      if (duration > 0) {
+        setTimeout(() => { bar.style.display = "none"; }, duration);
+      }
+    }
+
+    function hideStatus() {
+      document.getElementById("statusBar").style.display = "none";
+    }
+
+    function switchStuTab(mode) {
+      document.getElementById("stuTextPane").style.display = mode === "text" ? "block" : "none";
+      document.getElementById("stuFilePane").style.display = mode === "file" ? "block" : "none";
+      document.getElementById("stuTabTextBtn").classList.toggle("active", mode === "text");
+      document.getElementById("stuTabFileBtn").classList.toggle("active", mode === "file");
+    }
+
+    function switchEvalTab(mode) {
+      document.getElementById("evalTextPane").style.display = mode === "text" ? "block" : "none";
+      document.getElementById("evalFilePane").style.display = mode === "file" ? "block" : "none";
+      document.getElementById("evalTabTextBtn").classList.toggle("active", mode === "text");
+      document.getElementById("evalTabFileBtn").classList.toggle("active", mode === "file");
+    }
+
+    function setAllActionLocks(locked) {
+      document.getElementById("classifyTextBtn").disabled = locked;
+      document.getElementById("classifyFileBtn").disabled = locked;
+      document.getElementById("startGenBtn").disabled = locked;
+      document.getElementById("retryFailedBtn").disabled = locked;
+      document.getElementById("commitDbBtn").disabled = locked;
+      document.getElementById("discardStagingBtn").disabled = locked;
+      document.getElementById("resumeJobBtn").disabled = locked;
+      document.getElementById("discardServerJobBtn").disabled = locked;
+      const selAll = document.getElementById("selectAllStagingCheck");
+      if (selAll) selAll.disabled = locked;
+      document.querySelectorAll(".staging-sub-check").forEach(cb => {
+        cb.disabled = locked ? true : (cb.dataset.complete !== "true");
+      });
+    }
+
+    function setupDropZone(zoneId, onFileDropped) {
+      const zone = document.getElementById(zoneId);
+      if (!zone) return;
+      ["dragenter", "dragover"].forEach(evtName => {
+        zone.addEventListener(evtName, e => {
+          e.preventDefault();
+          e.stopPropagation();
+          zone.classList.add("dragover");
+        });
+      });
+      ["dragleave", "drop"].forEach(evtName => {
+        zone.addEventListener(evtName, e => {
+          e.preventDefault();
+          e.stopPropagation();
+          zone.classList.remove("dragover");
+        });
+      });
+      zone.addEventListener("drop", e => {
+        const files = e.dataTransfer && e.dataTransfer.files;
+        if (files && files.length > 0) {
+          onFileDropped(Array.from(files), files[0]);
+        }
+      });
+    }
+
+    // ==========================================================================
+    // 초기화 및 화면 렌더링
+    // ==========================================================================
+    window.onload = function() {
+      setupDropZone("studentDropZone", (_fileList, firstFile) => processStudentFile(firstFile));
+      setupDropZone("evalDropZone", (_fileList, firstFile) => setEvalFileSelection(firstFile));
+      setupDropZone("neisScoreDropZone", fileList => processNeisScoreFiles(fileList));
+      refreshAllViews();
+    };
+
+    function refreshAllViews() {
+      const termLabel = localStorage.getItem(STORAGE_KEYS.TERM_LABEL) || "";
+      document.getElementById("termLabelInput").value = termLabel;
+      document.getElementById("termBadge").textContent = termLabel || "학기 미지정";
+
+      const hasKey = Boolean(localStorage.getItem(STORAGE_KEYS.API_KEY));
+      const apiBadge = document.getElementById("apiStatus");
+      if (hasKey) {
+        apiBadge.textContent = "API 키 저장됨";
+        apiBadge.style.background = "#bcebd8";
+      } else {
+        apiBadge.textContent = "API 키 미등록";
+        apiBadge.style.background = "#ffc0ac";
+      }
+
+      const students = loadJson(STORAGE_KEYS.STUDENTS, []);
+      renderStudents(students);
+
+      const mainDb = loadJson(STORAGE_KEYS.MAIN_DB, {});
+      renderMainSubjects(mainDb);
+      renderSubjectDropdown(mainDb);
+
+      const activeJob = loadJson(STORAGE_KEYS.ACTIVE_JOB, null);
+      const resumeBanner = document.getElementById("resumeJobBanner");
+      if (!currentJobId && activeJob && activeJob.jobId && Array.isArray(activeJob.manifest) && activeJob.manifest.length > 0) {
+        resumeBanner.style.display = "block";
+        document.getElementById("resumeJobTitle").textContent =
+          `미반영 활성 작업(${activeJob.jobId})이 남아 있습니다. (잔여 단원 ${activeJob.manifest.length}개)`;
+      } else {
+        resumeBanner.style.display = "none";
+      }
+
+      if (currentJobId && activeJob && activeJob.jobId === currentJobId) {
+        renderStagingJob(evaluateActiveJob(activeJob));
+      } else {
+        renderStagingJob(null);
+      }
+
+      handleSelectSubjectTab();
+    }
+
+    // ==========================================================================
+    // 0단계: 학기 표기, 백업/복원, 새 학기 리셋, API 키 저장 및 연결 테스트
+    // ==========================================================================
+    function handleSaveTermLabel() {
+      const val = document.getElementById("termLabelInput").value.trim();
+      localStorage.setItem(STORAGE_KEYS.TERM_LABEL, val);
+      document.getElementById("termBadge").textContent = val || "학기 미지정";
+      showStatus("학년도·학기 표기가 저장되었습니다.", 2500);
+    }
+
+    function handleNewTermReset() {
+      if (isGenerating) {
+        return alert("현재 평어 생성이 진행 중입니다. 생성이 끝난 뒤 리셋해 주세요.");
+      }
+
+      const currentTerm = localStorage.getItem(STORAGE_KEYS.TERM_LABEL) || "현재 학기";
+      const confirmMsg =
+        `[${currentTerm}] 데이터를 초기화하고 새 학기를 시작하시겠습니까?\n\n` +
+        `• 삭제 항목: 학기 표기, 학생 명렬표, 평가도구 평어 DB, 평가 점수 및 산출된 평어\n` +
+        `• 유지 항목: 저장된 Gemini API 키 (재입력 불필요)\n\n` +
+        `※ 이번 학기 자료 보관이 필요하다면 먼저 [💾 백업]이나 [엑셀 다운로드]를 실행해 주세요.`;
+
+      if (!confirm(confirmMsg)) return;
+
+      localStorage.removeItem(STORAGE_KEYS.TERM_LABEL);
+      localStorage.removeItem(STORAGE_KEYS.STUDENTS);
+      localStorage.removeItem(STORAGE_KEYS.MAIN_DB);
+      localStorage.removeItem(STORAGE_KEYS.ACTIVE_JOB);
+      localStorage.removeItem(STORAGE_KEYS.SCORES_DATA);
+
+      classifiedItems = [];
+      currentJobId = "";
+      selectedEvalFile = null;
+
+      document.getElementById("studentTextInput").value = "";
+      document.getElementById("evalTextInput").value = "";
+      document.getElementById("evalFileLabel").textContent = "여기로 평가계획서 파일(.hwp, .hwpx, .pdf, .txt)을 드래그하거나 클릭하여 선택하세요";
+      document.getElementById("progressBox").style.display = "none";
+      document.getElementById("reportResultBox").style.display = "none";
+
+      renderClassificationReview();
+      refreshAllViews();
+
+      const termInput = document.getElementById("termLabelInput");
+      termInput.focus();
+      showStatus("새 학기 리셋이 완료되었습니다! 새 학년도·학기를 입력하고 시작해 주세요. (API 키는 유지됨)", 4500);
+    }
+
+    function handleExportBackupJson() {
+      const backupObj = {
+        exportedAt: new Date().toISOString(),
+        termLabel: localStorage.getItem(STORAGE_KEYS.TERM_LABEL) || "",
+        students: loadJson(STORAGE_KEYS.STUDENTS, []),
+        mainDb: loadJson(STORAGE_KEYS.MAIN_DB, {}),
+        scores: loadJson(STORAGE_KEYS.SCORES_DATA, {})
+      };
+      const blob = new Blob([JSON.stringify(backupObj, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      const prefix = backupObj.termLabel ? backupObj.termLabel.replace(/\s+/g, "_") + "_" : "";
+      a.href = URL.createObjectURL(blob);
+      a.download = `${prefix}민주쌤_교과평어_데이터백업.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    function handleImportBackupJson(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!confirm("선택한 백업 파일로 현재 브라우저의 명렬표·평어 DB·점수 데이터를 복원하시겠습니까?")) return;
+          if (parsed.termLabel !== undefined) localStorage.setItem(STORAGE_KEYS.TERM_LABEL, parsed.termLabel);
+          if (Array.isArray(parsed.students)) saveJson(STORAGE_KEYS.STUDENTS, parsed.students);
+          if (parsed.mainDb && typeof parsed.mainDb === "object") saveJson(STORAGE_KEYS.MAIN_DB, parsed.mainDb);
+          if (parsed.scores && typeof parsed.scores === "object") saveJson(STORAGE_KEYS.SCORES_DATA, parsed.scores);
+          refreshAllViews();
+          showStatus("백업 파일에서 데이터를 복원했습니다.", 3000);
+        } catch (err) {
+          alert("백업 파일 형식이 올바르지 않습니다: " + err.message);
+        } finally {
+          event.target.value = "";
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function handleSaveApiKey() {
+      const key = document.getElementById("apiKeyInput").value.trim();
+      if (!key) return alert("API 키를 입력해 주세요.");
+      localStorage.setItem(STORAGE_KEYS.API_KEY, key);
+      document.getElementById("apiKeyInput").value = "";
+      refreshAllViews();
+      showStatus("API 키가 내 브라우저에 안전하게 저장되었습니다.", 3000);
+    }
+
+    async function handleTestApiConnection() {
+      const apiKey = localStorage.getItem(STORAGE_KEYS.API_KEY);
+      const testBadge = document.getElementById("apiTestStatus");
+      const btn = document.getElementById("testApiBtn");
+
+      testBadge.style.display = "inline-block";
+      if (!apiKey) {
+        testBadge.style.background = "#ffc0ac";
+        testBadge.textContent = "[키·권한 오류] 저장된 API 키가 없습니다.";
+        return;
+      }
+
+      btn.disabled = true;
+      testBadge.style.background = "#ffcb46";
+      testBadge.textContent = "연결 테스트 중...";
+
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: "OK" }] }],
+            generationConfig: { maxOutputTokens: 4, temperature: 0 }
+          })
+        });
+
+        let errMsg = "";
+        if (!res.ok) {
+          try {
+            const errJson = await res.json();
+            errMsg = sanitizeErrorMessage(errJson.error ? errJson.error.message : "");
+          } catch (e) {}
+        }
+
+        if (res.ok) {
+          testBadge.style.background = "#bcebd8";
+          testBadge.textContent = "연결 테스트 성공";
+        } else if (res.status === 429) {
+          testBadge.style.background = "#ffc0ac";
+          testBadge.textContent = "[호출 한도 초과] 잠시 후 다시 테스트해 주세요.";
+        } else if (res.status === 404 || /model|not found|supported/i.test(errMsg)) {
+          testBadge.style.background = "#ffc0ac";
+          testBadge.textContent = `[모델 오류] 지정된 모델(${GEMINI_MODEL})을 사용할 수 없습니다.`;
+        } else if (res.status === 400 || res.status === 401 || res.status === 403) {
+          testBadge.style.background = "#ffc0ac";
+          testBadge.textContent = "[키·권한 오류] API 키가 유효하지 않거나 권한이 없습니다.";
+        } else {
+          testBadge.style.background = "#ffc0ac";
+          testBadge.textContent = `[응답 오류] HTTP ${res.status}`;
+        }
+      } catch (e) {
+        testBadge.style.background = "#ffc0ac";
+        testBadge.textContent = "[네트워크 오류] 인터넷 연결을 확인해 주세요.";
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    // ==========================================================================
+    // 1단계: 학생 명렬표 검증 및 저장 (텍스트 / 엑셀 드래그·첨부)
+    // ==========================================================================
+    function renderStudents(students) {
+      const box = document.getElementById("studentPreview");
+      box.textContent = "";
+      if (!students || students.length === 0) {
+        box.textContent = "등록된 학생 명렬표가 없습니다.";
+        return;
+      }
+      const strong = document.createElement("strong");
+      strong.textContent = `총 ${students.length}명 등록됨: `;
+      box.appendChild(strong);
+      box.appendChild(document.createTextNode(students.map(s => `${s.no}번 ${s.name}`).join(", ")));
+    }
+
+    function confirmAndSaveStudents(parsedStudents) {
+      if (!parsedStudents || parsedStudents.length === 0) {
+        return alert("유효한 학생 명렬표를 찾지 못했습니다.");
+      }
+
+      const seenNos = new Set();
+      for (let i = 0; i < parsedStudents.length; i++) {
+        const no = Number(parsedStudents[i].no);
+        const name = String(parsedStudents[i].name || "").trim();
+        if (!Number.isInteger(no) || no <= 0) {
+          return alert(`${i + 1}번째 항목의 출석 번호가 올바르지 않아 저장을 거절했습니다.`);
+        }
+        if (!name) {
+          return alert(`${no}번 학생의 성명이 비어 있어 저장을 거절했습니다.`);
+        }
+        if (seenNos.has(no)) {
+          const prevStu = parsedStudents.find(s => Number(s.no) === no);
+          const prevName = prevStu ? prevStu.name : "";
+          return alert(`중복된 출석 번호(${no}번: '${prevName}' / '${name}')가 있어 저장을 거절했습니다.`);
+        }
+        seenNos.add(no);
+      }
+
+      const existing = loadJson(STORAGE_KEYS.STUDENTS, []);
+      const previewNames = parsedStudents.slice(0, 5).map(s => `${s.no}번 ${s.name}`).join(", ");
+      const moreText = parsedStudents.length > 5 ? ` 외 ${parsedStudents.length - 5}명` : "";
+      let msg = `총 ${parsedStudents.length}명(${previewNames}${moreText})의 명렬표를 인식했습니다.\n`;
+      if (existing.length > 0) {
+        msg += `\n⚠️ 기존 명렬표(${existing.length}명)가 있습니다. 새 명렬표로 교체하시겠습니까?`;
+      } else {
+        msg += `이 명렬표로 저장하시겠습니까?`;
+      }
+
+      if (!confirm(msg)) return;
+      saveJson(STORAGE_KEYS.STUDENTS, parsedStudents);
+      refreshAllViews();
+      showStatus(`학생 ${parsedStudents.length}명의 명렬표가 저장되었습니다.`, 3000);
+    }
+
+
+    // ==========================================================================
+    // 한글(.hwp / .hwpx) 파일 텍스트 및 명렬표 추출기 (구형 .hwp OLE2 바이너리 지원)
+    // ==========================================================================
+    async function extractTextFromHwpBinary(arrayBuffer) {
+      const bytes = new Uint8Array(arrayBuffer);
+      const view = new DataView(arrayBuffer);
+
+      // OLE2 시그니처 확인 (D0 CF 11 E0 A1 B1 1A E1)
+      const oleSig = [0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1];
+      let isOle = bytes.length >= 512;
+      for (let i = 0; i < 8 && isOle; i++) {
+        if (bytes[i] !== oleSig[i]) isOle = false;
+      }
+      if (!isOle) {
+        throw new Error("올바른 한글(.hwp) 문서 형식이 아닙니다.");
+      }
+
+      const sectorShift = view.getUint16(30, true);
+      const sectorSize = 1 << sectorShift;
+      const miniSectorShift = view.getUint16(32, true);
+      const miniSectorSize = 1 << miniSectorShift;
+      const firstDirSector = view.getUint32(48, true);
+      const miniCutoff = view.getUint32(56, true);
+      const firstMiniFatSector = view.getUint32(60, true);
+
+      function getSector(secId) {
+        const offset = (secId + 1) * sectorSize;
+        return bytes.subarray(offset, offset + sectorSize);
+      }
+
+      // DIFAT(최대 109개 엔트리)에서 FAT 테이블 구성
+      const fat = [];
+      for (let i = 0; i < 109; i++) {
+        const fatSec = view.getUint32(76 + i * 4, true);
+        if (fatSec < 0xFFFFFFFC) {
+          const sec = getSector(fatSec);
+          const secView = new DataView(sec.buffer, sec.byteOffset, sec.byteLength);
+          for (let j = 0; j < sectorSize / 4; j++) {
+            fat.push(secView.getUint32(j * 4, true));
+          }
+        }
+      }
+
+      function readChain(startSec, maxBytes) {
+        const chunks = [];
+        let total = 0;
+        let cur = startSec;
+        const visited = new Set();
+        while (cur < 0xFFFFFFFC && !visited.has(cur)) {
+          visited.add(cur);
+          const sec = getSector(cur);
+          chunks.push(sec);
+          total += sec.length;
+          if (maxBytes && total >= maxBytes) break;
+          cur = fat[cur];
+        }
+        const out = new Uint8Array(maxBytes ? Math.min(total, maxBytes) : total);
+        let pos = 0;
+        for (const ch of chunks) {
+          const copyLen = Math.min(ch.length, out.length - pos);
+          out.set(ch.subarray(0, copyLen), pos);
+          pos += copyLen;
+          if (pos >= out.length) break;
+        }
+        return out;
+      }
+
+      const dirBytes = readChain(firstDirSector);
+      const dirView = new DataView(dirBytes.buffer, dirBytes.byteOffset, dirBytes.byteLength);
+      const decoderUtf16 = new TextDecoder("utf-16le");
+      const entries = [];
+
+      for (let i = 0; i + 128 <= dirBytes.length; i += 128) {
+        const nameLen = dirView.getUint16(i + 64, true);
+        if (nameLen === 0) continue;
+        const name = decoderUtf16.decode(dirBytes.subarray(i, i + nameLen - 2));
+        const etype = dirBytes[i + 66];
+        const startSec = dirView.getUint32(i + 116, true);
+        const streamSize = dirView.getUint32(i + 120, true);
+        entries.push({ name, etype, startSec, streamSize });
+      }
+
+      const rootEntry = entries[0];
+      const miniStream = (rootEntry && rootEntry.startSec < 0xFFFFFFFC)
+        ? readChain(rootEntry.startSec, rootEntry.streamSize)
+        : new Uint8Array(0);
+
+      const miniFat = [];
+      if (firstMiniFatSector < 0xFFFFFFFC) {
+        const mfBytes = readChain(firstMiniFatSector);
+        const mfView = new DataView(mfBytes.buffer, mfBytes.byteOffset, mfBytes.byteLength);
+        for (let j = 0; j < mfBytes.length / 4; j++) {
+          miniFat.push(mfView.getUint32(j * 4, true));
+        }
+      }
+
+      function readMiniChain(startSec, size) {
+        const out = new Uint8Array(size);
+        let pos = 0;
+        let cur = startSec;
+        const visited = new Set();
+        while (cur < 0xFFFFFFFC && pos < size && !visited.has(cur)) {
+          visited.add(cur);
+          const off = cur * miniSectorSize;
+          const copyLen = Math.min(miniSectorSize, size - pos);
+          out.set(miniStream.subarray(off, off + copyLen), pos);
+          pos += copyLen;
+          cur = miniFat[cur];
+        }
+        return out;
+      }
+
+      const streams = {};
+      for (const ent of entries) {
+        if (ent.etype === 2) {
+          streams[ent.name] = ent.streamSize < miniCutoff
+            ? readMiniChain(ent.startSec, ent.streamSize)
+            : readChain(ent.startSec, ent.streamSize);
+        }
+      }
+
+      // 1) 본문 섹션(Section0, Section1...)에서 레코드 파싱 시도
+      let isCompressed = true;
+      if (streams["FileHeader"] && streams["FileHeader"].length >= 40) {
+        const fhView = new DataView(streams["FileHeader"].buffer, streams["FileHeader"].byteOffset, 40);
+        const flags = fhView.getUint32(36, true);
+        isCompressed = Boolean(flags & 1);
+      }
+
+      const sectionNames = Object.keys(streams)
+        .filter(n => /^Section\d+$/.test(n))
+        .sort((a, b) => Number(a.replace("Section", "")) - Number(b.replace("Section", "")));
+
+      const extractedParagraphs = [];
+      for (const secName of sectionNames) {
+        try {
+          const secBytes = streams[secName];
+          const raw = (isCompressed && typeof pako !== "undefined")
+            ? pako.inflateRaw(secBytes)
+            : secBytes;
+          const rView = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
+          let idx = 0;
+          while (idx + 4 <= raw.length) {
+            const hdr = rView.getUint32(idx, true);
+            const tagId = hdr & 0x3FF;
+            let size = (hdr >> 20) & 0xFFF;
+            idx += 4;
+            if (size === 0xFFF) {
+              if (idx + 4 > raw.length) break;
+              size = rView.getUint32(idx, true);
+              idx += 4;
+            }
+            if (idx + size > raw.length) break;
+            if (tagId === 67) { // HWPTAG_PARA_TEXT
+              let line = "";
+              let p = idx;
+              const end = idx + size;
+              while (p + 1 < end) {
+                const code = rView.getUint16(p, true);
+                if ([1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 14, 15, 16, 17, 18, 21, 22, 23].includes(code)) {
+                  p += 16;
+                  continue;
+                } else if (code === 10 || code === 13) {
+                  line += "\n";
+                } else if (code >= 32) {
+                  line += String.fromCharCode(code);
+                }
+                p += 2;
+              }
+              const trimmed = line.trim();
+              if (trimmed) extractedParagraphs.push(trimmed);
+            }
+            idx += size;
+          }
+        } catch (e) {}
+      }
+
+      if (extractedParagraphs.length > 0) {
+        return extractedParagraphs.join("\n");
+      }
+
+      // 2) 대체: PrvText 미리보기 스트림에서 텍스트 추출
+      if (streams["PrvText"]) {
+        const prv = decoderUtf16.decode(streams["PrvText"]);
+        if (prv && prv.trim().length > 0) {
+          return prv.replace(/<([^>]*)>/g, " $1 ").replace(/\s+\n/g, "\n");
+        }
+      }
+
+      throw new Error("한글(.hwp) 파일 내부에서 텍스트를 추출하지 못했습니다.");
+    }
+
+    async function extractTextFromHwpx(arrayBuffer) {
+      const zip = await JSZip.loadAsync(arrayBuffer);
+      let fullText = "";
+      const sectionFiles = Object.keys(zip.files)
+        .filter(n => n.startsWith("Contents/section") && n.endsWith(".xml"))
+        .sort();
+      for (const secName of sectionFiles) {
+        const xmlStr = await zip.files[secName].async("string");
+        const xmlDoc = new DOMParser().parseFromString(xmlStr, "text/xml");
+        const nodes = xmlDoc.getElementsByTagName("*");
+        for (let i = 0; i < nodes.length; i++) {
+          if (nodes[i].localName === "t" && nodes[i].textContent) {
+            fullText += nodes[i].textContent + " ";
+          }
+        }
+        fullText += "\n";
+      }
+      return fullText;
+    }
+
+    function isLikelyStudentName(str) {
+      const s = String(str || "").trim();
+      if (!s) return false;
+      if (["번호", "이름", "성명", "반/번호", "비고", "확인", "체크"].includes(s)) return false;
+      // 숫자, 학급표기(4-1, 4학년 1반), 날짜, 기호 위주면 학생 이름이 아님
+      if (/^[0-9\s./:()-]+$/.test(s)) return false;
+      if (/\d+\s*(학년|반|번|월|일|명|점)/.test(s)) return false;
+      return /^[가-힣a-zA-Z·\s]{2,15}$/.test(s);
+    }
+
+    function parseStudentsFromRawText(rawText) {
+      const lines = String(rawText || "")
+        .split(/\r?\n/)
+        .map(l => l.trim())
+        .filter(l => l.length > 0);
+
+      const students = [];
+      let pendingNo = null;
+      let rosterStarted = false;
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+
+        // "번호" 또는 "이름/성명" 헤더를 만나면 명렬표 본문 시작 신호로 간주
+        if (line === "번호" || line === "반/번호") {
+          rosterStarted = true;
+          continue;
+        }
+        if (line === "이름" || line === "성명" || line === "번호 이름" || line === "번호 성명") {
+          rosterStarted = true;
+          continue;
+        }
+
+        // 아직 명렬표 본문이 시작되지 않았고, "4-1" 같은 학급/문서 제목 줄이면 건너뜀
+        if (!rosterStarted && students.length === 0 && pendingNo === null) {
+          if (/^\d+\s*-\s*\d+/.test(line) || !isLikelyStudentName(line.replace(/^\d+[\s\t.,)-]*/, ""))) {
+            continue;
+          }
+        }
+
+        // 순수 출석번호 줄 (예: "1", "4")
+        const matchEmptyNo = line.match(/^(\d+)$/);
+        if (matchEmptyNo) {
+          const candidateNo = parseInt(matchEmptyNo[1], 10);
+          // 바로 다음 줄이 학생 이름인지 확인 (예: 4 다음 줄이 학생 이름이면 출석번호, 아니면 다른 숫자/메타값)
+          const nextLine = (i + 1 < lines.length) ? lines[i + 1] : "";
+          if (pendingNo !== null) {
+            // 이전 번호 뒤에 이름이 없었던 경우: 다음 줄이 이름이면 이전 번호가 빈 이름이므로 거절, 아니면 이전 숫자가 본문 밖 숫자였을 가능성
+            if (isLikelyStudentName(line)) {
+              students.push({ no: pendingNo, name: line });
+              pendingNo = null;
+              continue;
+            }
+            throw new Error(`${pendingNo}번 학생의 성명이 비어 있어 저장을 거절했습니다.`);
+          }
+          if (candidateNo > 0 && candidateNo <= 100 && isLikelyStudentName(nextLine)) {
+            pendingNo = candidateNo;
+            rosterStarted = true;
+          }
+          continue;
+        }
+
+        // 한 줄에 번호와 이름이 함께 있는 경우 (예: "1 민주쌤", "4. 강하준") — 단 "4-1" 같은 하이픈 학급표기는 제외
+        const matchSameLine = line.match(/^(\d+)[\s\t.,)]+(.+)$/);
+        if (matchSameLine) {
+          const no = parseInt(matchSameLine[1], 10);
+          const name = matchSameLine[2].trim();
+          if (no > 0 && no <= 100 && isLikelyStudentName(name)) {
+            if (pendingNo !== null) {
+              throw new Error(`${pendingNo}번 학생의 성명이 비어 있어 저장을 거절했습니다.`);
+            }
+            rosterStarted = true;
+            students.push({ no, name });
+          }
+          continue;
+        }
+
+        // 번호 줄 다음에 오는 성명 줄
+        if (pendingNo !== null) {
+          if (isLikelyStudentName(line)) {
+            students.push({ no: pendingNo, name: line });
+            pendingNo = null;
+          } else {
+            throw new Error(`${pendingNo}번 학생의 성명이 비어 있어 저장을 거절했습니다.`);
+          }
+        }
+      }
+
+      if (pendingNo !== null) {
+        throw new Error(`${pendingNo}번 학생의 성명이 비어 있어 저장을 거절했습니다.`);
+      }
+      return students;
+    }
+
+    function handleStudentText() {
+      const raw = document.getElementById("studentTextInput").value.trim();
+      if (!raw) return alert("학생 명렬표 텍스트를 입력해 주세요.");
+
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
+      const students = [];
+      let pendingNo = null;
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        const matchEmptyName = line.match(/^(\d+)[\s\t.,)-]*$/);
+        if (matchEmptyName) {
+          if (pendingNo !== null) return alert(`${pendingNo}번 학생의 성명이 비어 있어 저장을 거절했습니다.`);
+          pendingNo = parseInt(matchEmptyName[1], 10);
+          continue;
+        }
+        const matchSameLine = line.match(/^(\d+)[\s\t.,)-]+(.+)$/);
+        if (matchSameLine) {
+          if (pendingNo !== null) return alert(`${pendingNo}번 학생의 성명이 비어 있어 저장을 거절했습니다.`);
+          const no = parseInt(matchSameLine[1], 10);
+          const name = matchSameLine[2].trim();
+          if (name !== "성명" && name !== "이름") students.push({ no, name });
+          continue;
+        }
+        if (pendingNo !== null) {
+          const name = line.trim();
+          if (name !== "성명" && name !== "이름") students.push({ no: pendingNo, name });
+          pendingNo = null;
+        } else {
+          return alert(`출석 번호 없이 이름만 입력된 줄("${line}")이 있어 저장을 거절했습니다.`);
+        }
+      }
+      if (pendingNo !== null) return alert(`${pendingNo}번 학생의 성명이 비어 있어 저장을 거절했습니다.`);
+      confirmAndSaveStudents(students);
+    }
+
+    function handleStudentFileChange(event) {
+      const file = event.target.files[0];
+      if (file) processStudentFile(file);
+      event.target.value = "";
+    }
+
+    async function processStudentFile(fileOrList) {
+      const file = Array.isArray(fileOrList) ? fileOrList[0] : fileOrList;
+      if (!file) return;
+      const ext = file.name.split(".").pop().toLowerCase();
+      if (!["xlsx", "xls", "csv", "hwp", "hwpx"].includes(ext)) {
+        return alert("학생 명렬표는 엑셀(.xlsx, .xls, .csv) 또는 한글(.hwp, .hwpx) 파일만 지원합니다.");
+      }
+
+      try {
+        const arrayBuffer = await file.arrayBuffer();
+
+        if (ext === "hwp" || ext === "hwpx") {
+          const extractedText = ext === "hwp"
+            ? await extractTextFromHwpBinary(arrayBuffer)
+            : await extractTextFromHwpx(arrayBuffer);
+          const students = parseStudentsFromRawText(extractedText);
+          confirmAndSaveStudents(students);
+          return;
+        }
+
+        const data = new Uint8Array(arrayBuffer);
+        const workbook = XLSX.read(data, { type: "array" });
+        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
+        const students = [];
+
+        for (let i = 0; i < rows.length; i++) {
+          const r = rows[i];
+          if (!r || r.length === 0) continue;
+          const col0 = String(r[0] !== undefined ? r[0] : "").trim();
+          const col1 = String(r[1] !== undefined ? r[1] : "").trim();
+          if (!col0 && !col1) continue;
+          if (col0 === "번호" || col1 === "성명" || col1 === "이름") continue;
+          const no = parseInt(col0.replace(/[^0-9]/g, ""), 10);
+          if (isNaN(no) || no <= 0) return alert(`엑셀 ${i + 1}행의 번호가 올바르지 않습니다.`);
+          if (!col1) return alert(`엑셀 ${no}번 학생의 성명이 비어 있습니다.`);
+          students.push({ no, name: col1 });
+        }
+        confirmAndSaveStudents(students);
+      } catch (err) {
+        alert("명렬표 파일 읽기 오류: " + err.message);
+      }
+    }
+
+    // ==========================================================================
+    // 2단계: 평가도구 드래그·첨부 및 분류 · 단원별 생성 · DB 반영
+    // ==========================================================================
+    function setEvalFileSelection(fileOrList) {
+      const file = Array.isArray(fileOrList) ? fileOrList[0] : fileOrList;
+      if (!file) return;
+      const ext = file.name.split(".").pop().toLowerCase();
+      if (!["hwp", "hwpx", "pdf", "txt"].includes(ext)) {
+        return alert("평가계획서는 .hwp, .hwpx, .pdf, .txt 파일만 지원합니다.");
+      }
+      selectedEvalFile = file;
+      const label = document.getElementById("evalFileLabel");
+      label.textContent = `선택된 파일: ${file.name} (${Math.round(file.size / 1024)} KB)`;
+      showStatus(`평가도구 파일(${file.name})이 준비되었습니다. 아래 [1단계: 첨부파일에서 과목·단원 분류하기]를 눌러주세요.`, 3000);
+    }
+
+    function handleEvalFileChange(event) {
+      const file = event.target.files[0];
+      if (file) setEvalFileSelection(file);
+    }
+
+    async function callGeminiJson(parts, temperature) {
+      const apiKey = localStorage.getItem(STORAGE_KEYS.API_KEY);
+      if (!apiKey) {
+        throw new Error("[키·권한 오류] 저장된 API 키가 없습니다. 0단계에서 API 키를 먼저 저장해 주세요.");
+      }
+
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      let res;
+      try {
+        res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts }],
+            generationConfig: {
+              responseMimeType: "application/json",
+              temperature
+            }
+          })
+        });
+      } catch (e) {
+        throw new Error("[네트워크 오류] Gemini 서버에 연결하지 못했습니다.");
+      }
+
+      const rawText = await res.text();
+      let resJson = null;
+      try {
+        resJson = JSON.parse(rawText);
+      } catch (e) {
+        throw new Error(`[응답 처리 오류] 서버 응답 해석 실패 (HTTP ${res.status})`);
+      }
+
+      if (!res.ok) {
+        const apiMsg = sanitizeErrorMessage(resJson.error ? resJson.error.message : "");
+        if (res.status === 429) throw new Error("[호출 한도 초과] 요청 한도를 초과했습니다. 잠시 후 실패한 단원만 재시도해 주세요.");
+        if (res.status === 404 || /model|not found|supported/i.test(apiMsg)) throw new Error(`[모델 오류] 지정된 모델(${GEMINI_MODEL})을 사용할 수 없습니다.`);
+        if (res.status === 400 || res.status === 401 || res.status === 403) throw new Error("[키·권한 오류] API 키가 유효하지 않거나 권한이 없습니다.");
+        throw new Error(`[API 호출 오류] HTTP ${res.status}`);
+      }
+
+      try {
+        const aiText = resJson.candidates[0].content.parts[0].text;
+        return JSON.parse(aiText);
+      } catch (e) {
+        throw new Error("[응답 처리 오류] AI가 올바른 JSON 형식을 반환하지 않았습니다. 해당 단원을 재시도해 주세요.");
+      }
+    }
+
+    async function runClassification(payload) {
+      if (currentJobId) {
+        return alert(`현재 탭에 미반영 작업(${currentJobId})이 있습니다. 먼저 완료 과목을 반영하거나 [임시 결과 비우기]를 실행해 주세요.`);
+      }
+      const existingActive = loadJson(STORAGE_KEYS.ACTIVE_JOB, null);
+      if (existingActive && existingActive.jobId && existingActive.manifest && existingActive.manifest.length > 0) {
+        return alert(`저장된 미반영 작업(${existingActive.jobId})이 있습니다. 상단 [기존 작업 이어받기] 또는 [임시 작업 비우기]를 먼저 처리해 주세요.`);
+      }
+
+      setAllActionLocks(true);
+      showStatus("1단계: 평가도구에서 과목명과 단원을 분류하고 있습니다...");
+
+      try {
+        const prompt = `
+당신은 초등학교 평가계획서 문서를 구조화하는 전문가입니다.
+제공된 전과목 평가도구 원문을 분석하여, 각 평가 항목이 속한 [과목명]과 [단원명], 그리고 해당 단원의 [평가도구 원문 전체 내용]을 빠짐없이 분리해 JSON으로 반환하세요.
+
+[분류 규칙]
+1. 과목명은 시트 이름으로 쓰기 좋게 깔끔하게 정제한다. (예: "<국어과 교사별 평가>" -> "국어", "<학교 자율시간 디지털과 진로Ⅱ 교사별 평가>" -> "디지털과 진로Ⅱ")
+2. 같은 과목 내에 단원명이 중복되는 경우, 평가요소나 영역을 괄호로 덧붙여 구분한다.
+3. rawContent에는 해당 단원의 성취기준, 평가요소, 평가과제, 성취수준별 채점기준 원문을 누락 없이 담는다.
+4. 학생 개인정보는 절대 포함하지 않는다.
+
+반드시 아래 JSON 형식으로만 응답하세요:
+{
+  "items": [
+    { "subjectName": "국어", "unitName": "1. 비교하며 읽어요", "rawContent": "..." }
+  ]
+}`;
+
+        const parts = [{ text: prompt }];
+        if (payload.extractedText && payload.extractedText.trim().length > 20) {
+          parts.push({ text: "\n[전과목 평가도구 원문]\n" + payload.extractedText });
+        } else if (payload.base64Data) {
+          parts.push({ inlineData: { mimeType: payload.mimeType || "application/pdf", data: payload.base64Data } });
+        } else {
+          throw new Error("입력된 평가도구 내용이 너무 짧거나 읽을 수 없습니다.");
+        }
+
+        const parsed = await callGeminiJson(parts, 0.2);
+        if (!parsed.items || !Array.isArray(parsed.items) || parsed.items.length === 0) {
+          throw new Error("원문에서 과목과 단원을 추출하지 못했습니다.");
+        }
+
+        classifiedItems = parsed.items.map((it, idx) => ({
+          id: "item_" + idx + "_" + Date.now(),
+          subjectName: String(it.subjectName || "").trim(),
+          unitName: String(it.unitName || "").trim(),
+          rawContent: String(it.rawContent || "").trim(),
+          checked: true,
+          status: "pending",
+          statusMsg: "대기 중"
+        }));
+
+        renderClassificationReview();
+        showStatus("분류 완료! 과목명·단원명을 확인한 뒤 '평어 생성 시작'을 눌러주세요.", 4000);
+      } catch (err) {
+        hideStatus();
+        alert(err.message);
+      } finally {
+        setAllActionLocks(false);
+      }
+    }
+
+    function handleClassifyText() {
+      const text = document.getElementById("evalTextInput").value.trim();
+      if (text.length < 30) return alert("평가도구 원문 텍스트를 붙여넣어 주세요.");
+      runClassification({ extractedText: text });
+    }
+
+    async function handleClassifyFile() {
+      const file = selectedEvalFile || document.getElementById("evalFile").files[0];
+      if (!file) return alert("평가도구 파일(.hwpx, .pdf, .txt)을 드래그하거나 선택해 주세요.");
+
+      try {
+        const ext = file.name.split(".").pop().toLowerCase();
+        const payload = { mimeType: file.type };
+        if (ext === "hwp") {
+          const arrayBuffer = await file.arrayBuffer();
+          payload.extractedText = await extractTextFromHwpBinary(arrayBuffer);
+        } else if (ext === "hwpx") {
+          const arrayBuffer = await file.arrayBuffer();
+          payload.extractedText = await extractTextFromHwpx(arrayBuffer);
+        } else if (ext === "txt") {
+          payload.extractedText = await file.text();
+        } else if (ext === "pdf") {
+          payload.mimeType = "application/pdf";
+          payload.base64Data = await new Promise((resolve, reject) => {
+            const r = new FileReader();
+            r.onload = () => resolve(r.result.split(",")[1]);
+            r.onerror = reject;
+            r.readAsDataURL(file);
+          });
+        } else {
+          return alert("구형 .hwp 파일은 한글에서 본문을 복사해 [텍스트 붙여넣기] 탭을 이용하거나 .hwpx / .pdf로 저장해 넣어 주세요.");
+        }
+        await runClassification(payload);
+      } catch (e) {
+        alert("파일 처리 중 오류: " + e.message);
+      }
+    }
+
+    function renderClassificationReview() {
+      const box = document.getElementById("reviewBox");
+      const chipsDiv = document.getElementById("classifySummaryChips");
+      const dupBox = document.getElementById("duplicateWarningBox");
+      const listDiv = document.getElementById("classifiedUnitsList");
+
+      if (!classifiedItems || classifiedItems.length === 0) {
+        box.style.display = "none";
+        return;
+      }
+
+      box.style.display = "block";
+      chipsDiv.textContent = "";
+      listDiv.textContent = "";
+
+      const subCounts = {};
+      const pairCounts = {};
+      const duplicates = [];
+      let hasRetryable = false;
+
+      classifiedItems.forEach(it => {
+        if (it.status === "fail" || it.status === "pending") hasRetryable = true;
+        if (!it.checked) return;
+        const s = it.subjectName.trim();
+        const u = it.unitName.trim();
+        subCounts[s] = (subCounts[s] || 0) + 1;
+        const pairKey = s + "::" + u;
+        pairCounts[pairKey] = (pairCounts[pairKey] || 0) + 1;
+        if (pairCounts[pairKey] === 2) duplicates.push(`[${s}] ${u}`);
+      });
+
+      Object.keys(subCounts).forEach(sub => {
+        const chip = document.createElement("span");
+        chip.className = "chip";
+        chip.textContent = `${sub}: ${subCounts[sub]}개 단원`;
+        chipsDiv.appendChild(chip);
+      });
+
+      if (duplicates.length > 0) {
+        dupBox.style.display = "block";
+        dupBox.textContent = "⚠️ 동일 과목 내 중복된 단원명이 있습니다. 생성 전에 이름을 구분해 수정해 주세요: " + duplicates.join(", ");
+      } else {
+        dupBox.style.display = "none";
+      }
+
+      const startBtn = document.getElementById("startGenBtn");
+      const retryBtn = document.getElementById("retryFailedBtn");
+      if (currentJobId) {
+        startBtn.style.display = "none";
+        retryBtn.style.display = hasRetryable ? "inline-block" : "none";
+      } else {
+        startBtn.style.display = "inline-block";
+        retryBtn.style.display = "none";
+      }
+
+      classifiedItems.forEach((it, idx) => {
+        const row = document.createElement("div");
+        row.className = "unit-edit-row";
+
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = it.checked;
+        cb.disabled = isGenerating || Boolean(currentJobId);
+        cb.style.width = "18px";
+        cb.style.height = "18px";
+        cb.onchange = () => { classifiedItems[idx].checked = cb.checked; renderClassificationReview(); };
+
+        const subInput = document.createElement("input");
+        subInput.type = "text";
+        subInput.value = it.subjectName;
+        subInput.placeholder = "과목명";
+        subInput.disabled = isGenerating || Boolean(currentJobId);
+        subInput.style.flex = "0 0 140px";
+        subInput.onchange = () => { classifiedItems[idx].subjectName = subInput.value.trim(); renderClassificationReview(); };
+
+        const unitInput = document.createElement("input");
+        unitInput.type = "text";
+        unitInput.value = it.unitName;
+        unitInput.placeholder = "단원명";
+        unitInput.disabled = isGenerating || Boolean(currentJobId);
+        unitInput.style.flex = "1 1 240px";
+        unitInput.onchange = () => { classifiedItems[idx].unitName = unitInput.value.trim(); renderClassificationReview(); };
+
+        const pill = document.createElement("span");
+        pill.className = "unit-status-pill" +
+          (it.status === "ok" ? " ok" : it.status === "fail" ? " fail" : it.status === "running" ? " running" : "");
+        pill.textContent = it.statusMsg;
+
+        row.appendChild(cb);
+        row.appendChild(subInput);
+        row.appendChild(unitInput);
+        row.appendChild(pill);
+        listDiv.appendChild(row);
+      });
+    }
+
+    function cleanAndDeduplicateSentences(arr) {
+      if (!Array.isArray(arr)) return [];
+      const seen = new Set();
+      const result = [];
+      arr.forEach(raw => {
+        let s = String(raw || "").replace(/["']/g, "").trim();
+        if (!s) return;
+        // AI가 한 항목 안에 마침표로 구분된 두 문장을 이어 쓴 경우 첫 번째 단일 문장만 추출
+        const firstEndMatch = s.match(/^(.+?(?:함|임))\.(?:\s+.+)?$/);
+        if (firstEndMatch) {
+          s = firstEndMatch[1] + ".";
+        }
+        // 문장 중간에 또 다른 '~함.' 또는 '~임.' 종결이 포함된 복합 문장 차단
+        if (/^.+?(?:함|임)\.\s+/.test(s)) return;
+        for (const fw of FORBIDDEN_WORDS) {
+          if (s.indexOf(fw) !== -1) return;
+        }
+        if (!s.endsWith("함.") && !s.endsWith("임.") && !s.endsWith("함") && !s.endsWith("임")) return;
+        if (s.endsWith("함") || s.endsWith("임")) s += ".";
+        const norm = s.replace(/\s+/g, " ");
+        if (!seen.has(norm)) {
+          seen.add(norm);
+          result.push(norm);
+        }
+      });
+      return result;
+    }
+
+    async function generateUnitPhrases(subjectName, unitName, rawContent) {
+      if (rawContent.length < 10) {
+        throw new Error(`[${subjectName} - ${unitName}] 평가도구 원문 내용이 부족합니다.`);
+      }
+
+      const initialPrompt = `
+당신은 초등학교 교사의 생활기록부 교과평어 작성을 돕는 교육과정 전문가입니다.
+제공된 [${subjectName} - ${unitName}] 단원의 평가도구 원문을 분석하여 성취수준별 평어 문장 데이터베이스(JSON)를 생성하세요.
+
+[절대 규칙]
+1. 4개 등급("1": 매우잘함, "2": 잘함, "3": 보통, "4": 노력요함)의 문장 배열을 생성한다.
+2. 문장 개수는 무조건 "1": 25문장, "2": 15문장, "3": 5문장, "4": 5문장으로 서로 겹치지 않게 작성한다.
+3. 배열의 각 원소는 반드시 마침표가 1개만 있는 '단일 문장(1문장)'으로 80~120자 내외로 작성한다. (한 항목에 2문장 이상 이어 쓰기 절대 금지)
+4. 문장 내부에 큰따옴표(")나 작은따옴표(')를 절대 넣지 않는다.
+5. '완벽', '동학년 대비', '탁월', '영재성', '단연', '최고', '전문가 수준', '무척', '실수없이' 등 과한 미사여구를 절대 쓰지 않고 담백하게 기술한다.
+6. 모든 문장은 반드시 '~함.' 또는 '~임.'으로 끝맺는다.
+7. 초등학교 교육과정 수준의 자연스러운 어휘만 사용한다.
+
+반드시 아래 JSON 형식으로만 응답하세요:
+{
+  "phrases": {
+    "1": ["문장1...", "문장2... (서로 다른 25개)"],
+    "2": ["문장1...", "문장2... (서로 다른 15개)"],
+    "3": ["문장1...", "문장2... (서로 다른 5개)"],
+    "4": ["문장1...", "문장2... (서로 다른 5개)"]
+  }
+}
+
+[단원 평가도구 원문]
+${rawContent}`;
+
+      const parsed1 = await callGeminiJson([{ text: initialPrompt }], 0.75);
+      const collected = { "1": [], "2": [], "3": [], "4": [] };
+
+      ["1", "2", "3", "4"].forEach(g => {
+        const rawArr = (parsed1.phrases && parsed1.phrases[g]) ? parsed1.phrases[g] : [];
+        collected[g] = cleanAndDeduplicateSentences(rawArr).slice(0, TARGET_COUNTS[g]);
+      });
+
+      for (let retry = 0; retry < 2; retry++) {
+        const deficits = {};
+        let hasDeficit = false;
+        ["1", "2", "3", "4"].forEach(g => {
+          const need = TARGET_COUNTS[g] - collected[g].length;
+          if (need > 0) { deficits[g] = need; hasDeficit = true; }
+        });
+        if (!hasDeficit) break;
+
+        const existingSummary = ["1", "2", "3", "4"]
+          .filter(g => deficits[g] > 0)
+          .map(g => `${g}등급 기존 문장(중복 금지): ${collected[g].join(" / ")}`)
+          .join("\n");
+        const needDesc = Object.keys(deficits).map(g => `"${g}"등급: ${deficits[g] + 2}문장 추가`).join(", ");
+
+        const topUpPrompt = `
+[${subjectName} - ${unitName}] 단원의 평가도구 원문을 바탕으로 부족한 등급의 평어 문장만 추가로 생성하세요.
+필요한 문장 수: ${needDesc}
+1. 아래 이미 생성된 문장과 의미나 표현이 겹치지 않는 새로운 독립 장문(80~120자)으로 작성한다.
+2. 큰따옴표("), 작은따옴표(') 및 과한 미사여구를 사용하지 않는다.
+3. 모든 문장은 '~함.' 또는 '~임.'으로 끝맺는다.
+${existingSummary}
+반드시 JSON으로만 응답: {"phrases":{"1":[],"2":[],"3":[],"4":[]}}
+[단원 평가도구 원문]
+${rawContent}`;
+
+        const parsedExtra = await callGeminiJson([{ text: topUpPrompt }], 0.8);
+        ["1", "2", "3", "4"].forEach(g => {
+          if (deficits[g] > 0 && parsedExtra.phrases && Array.isArray(parsedExtra.phrases[g])) {
+            collected[g] = cleanAndDeduplicateSentences(collected[g].concat(parsedExtra.phrases[g])).slice(0, TARGET_COUNTS[g]);
+          }
+        });
+      }
+
+      const shortages = [];
+      ["1", "2", "3", "4"].forEach(g => {
+        if (collected[g].length < TARGET_COUNTS[g]) {
+          shortages.push({
+            subjectName, unitName, grade: g,
+            current: collected[g].length,
+            target: TARGET_COUNTS[g],
+            missing: TARGET_COUNTS[g] - collected[g].length
+          });
+        }
+      });
+
+      return { collected, shortages };
+    }
+
+    async function handleStartGeneration(onlyRetryable) {
+      const checkedAll = classifiedItems.filter(it => it.checked);
+      if (checkedAll.length === 0) return alert("생성할 단원을 하나 이상 선택해 주세요.");
+
+      const targets = onlyRetryable
+        ? checkedAll.filter(it => it.status === "fail" || it.status === "pending")
+        : checkedAll;
+      if (targets.length === 0) return alert("재시도할 실패·미생성 단원이 없습니다.");
+
+      const pairSet = new Set();
+      for (const it of checkedAll) {
+        if (!it.subjectName.trim() || !it.unitName.trim()) return alert("과목명 또는 단원명이 비어 있습니다.");
+        const key = it.subjectName.trim() + "::" + it.unitName.trim();
+        if (pairSet.has(key)) return alert(`중복된 과목·단원명이 있습니다: [${it.subjectName} - ${it.unitName}]`);
+        pairSet.add(key);
+      }
+
+      isGenerating = true;
+      setAllActionLocks(true);
+      renderClassificationReview();
+
+      const progBox = document.getElementById("progressBox");
+      const progText = document.getElementById("progressText");
+      const progFill = document.getElementById("progressBarFill");
+      progBox.style.display = "block";
+      progFill.style.width = "4%";
+
+      if (!onlyRetryable) {
+        currentJobId = "JOB_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
+        const newJob = {
+          jobId: currentJobId,
+          createdAt: new Date().toISOString(),
+          manifest: checkedAll.map(it => ({
+            subjectName: it.subjectName.trim(),
+            unitName: it.unitName.trim(),
+            rawContent: it.rawContent
+          })),
+          results: {}
+        };
+        saveJson(STORAGE_KEYS.ACTIVE_JOB, newJob);
+      }
+
+      const allShortages = [];
+      let failCount = 0;
+
+      for (let i = 0; i < targets.length; i++) {
+        const item = targets[i];
+        item.status = "running";
+        item.statusMsg = "생성 중...";
+        renderClassificationReview();
+
+        progFill.style.width = Math.round(((i + 0.3) / targets.length) * 100) + "%";
+        progText.textContent = `[작업 ${currentJobId}] (${i + 1}/${targets.length}) [${item.subjectName} - ${item.unitName}] 생성 및 검증 중...`;
+
+        try {
+          const { collected, shortages } = await generateUnitPhrases(item.subjectName, item.unitName, item.rawContent);
+
+          const latestJob = loadJson(STORAGE_KEYS.ACTIVE_JOB, null);
+          if (!latestJob || latestJob.jobId !== currentJobId) {
+            throw new Error("작업 상태가 변경되어 임시 저장을 중단했습니다.");
+          }
+          latestJob.results[item.subjectName + "::" + item.unitName] = collected;
+          saveJson(STORAGE_KEYS.ACTIVE_JOB, latestJob);
+
+          if (shortages.length > 0) {
+            item.status = "fail";
+            item.statusMsg = `부족 (${collected["1"].length}/${collected["2"].length}/${collected["3"].length}/${collected["4"].length})`;
+            failCount++;
+            shortages.forEach(sh => allShortages.push(sh));
+          } else {
+            item.status = "ok";
+            item.statusMsg = `완료 (${collected["1"].length}/${collected["2"].length}/${collected["3"].length}/${collected["4"].length})`;
+          }
+        } catch (err) {
+          item.status = "fail";
+          item.statusMsg = "실패: " + err.message;
+          failCount++;
+        }
+
+        renderClassificationReview();
+        const curJobObj = loadJson(STORAGE_KEYS.ACTIVE_JOB, null);
+        if (curJobObj && curJobObj.jobId === currentJobId) {
+          renderStagingJob(evaluateActiveJob(curJobObj));
+        }
+      }
+
+      progFill.style.width = "100%";
+      isGenerating = false;
+      setAllActionLocks(false);
+      renderClassificationReview();
+
+      if (failCount > 0) {
+        let msg = `총 ${targets.length}개 중 ${failCount}개 단원에서 오류 또는 문장 수 부족이 발생했습니다.\n완료된 과목만 먼저 반영한 뒤, 남은 과목은 [실패·미생성 단원만 재시도]로 이어서 완료할 수 있습니다.`;
+        if (allShortages.length > 0) {
+          msg += "\n\n[부족 상세]\n" + allShortages.map(s => `- ${s.subjectName} > ${s.unitName} > ${s.grade}등급: ${s.missing}개 부족 (${s.current}/${s.target})`).join("\n");
+        }
+        progText.textContent = `일부 단원 미완료 (${failCount}개 단원 확인 필요). 완료된 과목부터 먼저 반영하거나 재시도해 주세요.`;
+        alert(msg);
+      } else {
+        progText.textContent = "선택한 단원의 생성 및 검증이 완료되었습니다! 아래 3단계에서 반영할 과목을 선택한 뒤 반영해 주세요.";
+        showStatus("단원 생성 완료! 3단계에서 과목을 선택 후 DB에 반영하세요.", 4500);
+      }
+    }
+
+    function evaluateActiveJob(jobObj) {
+      if (!jobObj || !Array.isArray(jobObj.manifest)) return null;
+      const subjectOrder = [];
+      const subjectUnitsMap = {};
+      jobObj.manifest.forEach(m => {
+        if (!subjectUnitsMap[m.subjectName]) {
+          subjectUnitsMap[m.subjectName] = [];
+          subjectOrder.push(m.subjectName);
+        }
+        subjectUnitsMap[m.subjectName].push(m.unitName);
+      });
+
+      const subjects = subjectOrder.map(sub => {
+        const expectedUnits = subjectUnitsMap[sub];
+        let allOk = expectedUnits.length > 0;
+        const units = expectedUnits.map(uName => {
+          const p = (jobObj.results || {})[sub + "::" + uName];
+          if (!p) {
+            allOk = false;
+            return { unitName: uName, status: "missing", counts: { "1": 0, "2": 0, "3": 0, "4": 0 } };
+          }
+          const c = {
+            "1": (p["1"] || []).length,
+            "2": (p["2"] || []).length,
+            "3": (p["3"] || []).length,
+            "4": (p["4"] || []).length
+          };
+          const ok = (c["1"] === 25 && c["2"] === 15 && c["3"] === 5 && c["4"] === 5);
+          if (!ok) allOk = false;
+          return { unitName: uName, status: ok ? "ok" : "incomplete", counts: c };
+        });
+        return { name: sub, isComplete: allOk, expectedCount: expectedUnits.length, units };
+      });
+
+      return { jobId: jobObj.jobId, subjects };
+    }
+
+    function handleToggleSelectAllStaging(isChecked) {
+      document.querySelectorAll(".staging-sub-check").forEach(cb => {
+        if (cb.dataset.complete === "true" && !cb.disabled) {
+          cb.checked = isChecked;
+        }
+      });
+    }
+
+    function syncSelectAllCheckboxState() {
+      const selectAllCb = document.getElementById("selectAllStagingCheck");
+      if (!selectAllCb) return;
+      const validCbs = Array.from(document.querySelectorAll(".staging-sub-check")).filter(cb => cb.dataset.complete === "true");
+      if (validCbs.length === 0) {
+        selectAllCb.checked = false;
+        selectAllCb.disabled = true;
+      } else {
+        selectAllCb.disabled = isGenerating;
+        selectAllCb.checked = validCbs.every(cb => cb.checked);
+      }
+    }
+
+    function renderStagingJob(evaluated) {
+      const box = document.getElementById("stagingBox");
+      const list = document.getElementById("stagingSubjectList");
+      const selectAllLabel = document.getElementById("selectAllSubjectsLabel");
+      const selectAllCb = document.getElementById("selectAllStagingCheck");
+      list.textContent = "";
+
+      if (!evaluated || !evaluated.subjects || evaluated.subjects.length === 0) {
+        box.style.display = "none";
+        selectAllLabel.style.display = "none";
+        return;
+      }
+
+      box.style.display = "block";
+      const hasAnyComplete = evaluated.subjects.some(s => s.isComplete);
+      selectAllLabel.style.display = hasAnyComplete ? "inline-flex" : "none";
+      selectAllCb.checked = false;
+      selectAllCb.disabled = isGenerating || !hasAnyComplete;
+
+      const jobInfo = document.createElement("div");
+      jobInfo.className = "help";
+      jobInfo.style.marginBottom = "8px";
+      jobInfo.style.fontWeight = "700";
+      jobInfo.textContent = `현재 검증 작업 ID: ${evaluated.jobId}`;
+      list.appendChild(jobInfo);
+
+      evaluated.subjects.forEach(sub => {
+        const row = document.createElement("div");
+        row.className = "subject-item";
+
+        const left = document.createElement("div");
+        left.style.display = "flex";
+        left.style.alignItems = "flex-start";
+        left.style.gap = "10px";
+
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.className = "staging-sub-check";
+        cb.value = sub.name;
+        cb.dataset.complete = sub.isComplete ? "true" : "false";
+        cb.checked = false;
+        cb.disabled = isGenerating || !sub.isComplete;
+        cb.style.marginTop = "4px";
+        cb.style.width = "18px";
+        cb.style.height = "18px";
+        cb.onchange = syncSelectAllCheckboxState;
+
+        const textWrap = document.createElement("div");
+        const title = document.createElement("strong");
+        title.textContent = sub.isComplete
+          ? `[${sub.name}] ✅ 반영 가능 (${sub.expectedCount}개 단원 전체 완료)`
+          : `[${sub.name}] ⛔ 반영 불가 (일부 단원 실패·누락 또는 문장 부족)`;
+
+        const desc = document.createElement("div");
+        desc.className = "help";
+        desc.textContent = sub.units.map(u =>
+          u.status === "missing" ? `${u.unitName} (미생성/실패)` : `${u.unitName} (${u.counts["1"]}/${u.counts["2"]}/${u.counts["3"]}/${u.counts["4"]})`
+        ).join(" | ");
+
+        textWrap.appendChild(title);
+        textWrap.appendChild(desc);
+        left.appendChild(cb);
+        left.appendChild(textWrap);
+        row.appendChild(left);
+        list.appendChild(row);
+      });
+    }
+
+    function handleCommitToMainDB() {
+      if (isGenerating) return;
+      const checks = Array.from(document.querySelectorAll(".staging-sub-check:checked"));
+      const selectedSubjects = checks.map(c => c.value);
+      if (selectedSubjects.length === 0) return alert("DB에 반영할 과목의 체크박스를 먼저 선택해 주세요.");
+
+      const activeJob = loadJson(STORAGE_KEYS.ACTIVE_JOB, null);
+      if (!activeJob || activeJob.jobId !== currentJobId) {
+        return alert("유효한 활성 작업 ID가 없습니다.");
+      }
+
+      const evalInfo = evaluateActiveJob(activeJob);
+      const evalMap = {};
+      evalInfo.subjects.forEach(s => { evalMap[s.name] = s; });
+
+      for (const sub of selectedSubjects) {
+        if (!evalMap[sub] || !evalMap[sub].isComplete) {
+          return alert(`[${sub}] 과목의 모든 단원이 25/15/5/5 기준을 충족하지 않아 반영이 차단되었습니다.`);
+        }
+      }
+
+      if (!confirm(`선택한 [${selectedSubjects.join(", ")}] 과목을 운영 DB에 반영하시겠습니까?\n(선택한 단원만 교체되며 같은 과목의 미선택 단원과 다른 과목 DB는 그대로 보존됩니다.)`)) {
+        return;
+      }
+
+      const mainDb = loadJson(STORAGE_KEYS.MAIN_DB, {});
+      const targetSet = new Set(selectedSubjects);
+
+      selectedSubjects.forEach(sub => {
+        if (!mainDb[sub]) mainDb[sub] = [];
+        const expectedUnits = evalMap[sub].units.map(u => u.unitName);
+
+        expectedUnits.forEach(uName => {
+          const newPhrases = activeJob.results[sub + "::" + uName];
+          const existingIdx = mainDb[sub].findIndex(item => item.unitName === uName);
+          if (existingIdx !== -1) {
+            mainDb[sub][existingIdx].phrases = newPhrases;
+          } else {
+            mainDb[sub].push({ unitName: uName, phrases: newPhrases });
+          }
+          delete activeJob.results[sub + "::" + uName];
+        });
+      });
+
+      activeJob.manifest = activeJob.manifest.filter(m => !targetSet.has(m.subjectName));
+      classifiedItems = classifiedItems.filter(it => !targetSet.has(it.subjectName));
+
+      saveJson(STORAGE_KEYS.MAIN_DB, mainDb);
+      if (activeJob.manifest.length === 0) {
+        localStorage.removeItem(STORAGE_KEYS.ACTIVE_JOB);
+        currentJobId = "";
+      } else {
+        saveJson(STORAGE_KEYS.ACTIVE_JOB, activeJob);
+      }
+
+      renderClassificationReview();
+      refreshAllViews();
+      showStatus(`[${selectedSubjects.join(", ")}] 과목이 운영 DB에 안전하게 반영되었습니다!`, 4000);
+    }
+
+    function handleResumeExistingJob() {
+      const activeJob = loadJson(STORAGE_KEYS.ACTIVE_JOB, null);
+      if (!activeJob || !activeJob.jobId) return alert("이어받을 활성 작업이 없습니다.");
+
+      currentJobId = activeJob.jobId;
+      const evalInfo = evaluateActiveJob(activeJob);
+      const statusMap = {};
+      evalInfo.subjects.forEach(s => s.units.forEach(u => { statusMap[s.name + "::" + u.unitName] = u; }));
+
+      classifiedItems = activeJob.manifest.map((m, idx) => {
+        const info = statusMap[m.subjectName + "::" + m.unitName];
+        let status = "pending";
+        let statusMsg = "미생성 (대기 중)";
+        if (info && info.status === "ok") {
+          status = "ok";
+          statusMsg = `완료 (${info.counts["1"]}/${info.counts["2"]}/${info.counts["3"]}/${info.counts["4"]})`;
+        } else if (info && info.status === "incomplete") {
+          status = "fail";
+          statusMsg = `부족 (${info.counts["1"]}/${info.counts["2"]}/${info.counts["3"]}/${info.counts["4"]})`;
+        } else if (info && info.status === "missing") {
+          status = "fail";
+          statusMsg = "미생성/실패 (재시도 필요)";
+        }
+        return {
+          id: "resumed_" + idx + "_" + Date.now(),
+          subjectName: m.subjectName,
+          unitName: m.unitName,
+          rawContent: m.rawContent || "",
+          checked: true,
+          status,
+          statusMsg
+        };
+      });
+
+      renderClassificationReview();
+      refreshAllViews();
+      showStatus(`기존 작업(${currentJobId})을 이어받았습니다.`, 3000);
+    }
+
+    function handleDiscardActiveJob() {
+      if (!confirm("미반영된 임시 작업을 비우시겠습니까? (이미 반영된 운영 DB에는 영향을 주지 않습니다.)")) return;
+      localStorage.removeItem(STORAGE_KEYS.ACTIVE_JOB);
+      currentJobId = "";
+      classifiedItems = [];
+      renderClassificationReview();
+      refreshAllViews();
+      showStatus("임시 작업이 비워졌습니다.", 2500);
+    }
+
+    function handleDiscardCurrentJob() {
+      handleDiscardActiveJob();
+    }
+
+    function renderMainSubjects(mainDb) {
+      const list = document.getElementById("subjectList");
+      list.textContent = "";
+      const subjects = Object.keys(mainDb);
+      if (subjects.length === 0) {
+        const p = document.createElement("p");
+        p.className = "help";
+        p.textContent = "아직 반영된 운영 DB 과목이 없습니다.";
+        list.appendChild(p);
+        return;
+      }
+
+      subjects.forEach(sub => {
+        const units = mainDb[sub] || [];
+        const item = document.createElement("div");
+        item.className = "subject-item";
+
+        const infoDiv = document.createElement("div");
+        const title = document.createElement("strong");
+        title.textContent = `[${sub}] (${units.length}개 단원)`;
+        const unitDesc = document.createElement("div");
+        unitDesc.className = "help";
+        unitDesc.textContent = "단원: " + units.map(u => u.unitName).join(" / ");
+        infoDiv.appendChild(title);
+        infoDiv.appendChild(unitDesc);
+
+        const delBtn = document.createElement("button");
+        delBtn.className = "danger";
+        delBtn.textContent = "삭제";
+        delBtn.onclick = () => {
+          if (!confirm(`[${sub}] 과목의 운영 DB를 삭제하시겠습니까?`)) return;
+          const db = loadJson(STORAGE_KEYS.MAIN_DB, {});
+          delete db[sub];
+          saveJson(STORAGE_KEYS.MAIN_DB, db);
+          refreshAllViews();
+          showStatus(`[${sub}] 과목이 삭제되었습니다.`, 2500);
+        };
+
+        item.appendChild(infoDiv);
+        item.appendChild(delBtn);
+        list.appendChild(item);
+      });
+    }
+
+    // ==========================================================================
+    // 3단계: 나이스 교과평가 엑셀 자동 파싱 + 점수 입력 표 + 평어 직접 편집 + 엑셀 출력
+    // ==========================================================================
+    function renderSubjectDropdown(mainDb) {
+      const sel = document.getElementById("activeSubjectSelect");
+      const prevVal = sel.value;
+      const subjects = Object.keys(mainDb);
+      sel.textContent = "";
+
+      if (subjects.length === 0) {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = "등록된 과목 없음";
+        sel.appendChild(opt);
+        return;
+      }
+
+      subjects.forEach(sub => {
+        const opt = document.createElement("option");
+        opt.value = sub;
+        opt.textContent = sub;
+        sel.appendChild(opt);
+      });
+
+      if (prevVal && subjects.includes(prevVal)) {
+        sel.value = prevVal;
+      } else {
+        sel.value = subjects[0];
+      }
+    }
+
+    // 나이스 '단계' 문자열 또는 숫자를 1~4 등급으로 변환
+    function parseNeisGradeValue(raw) {
+      const s = String(raw || "").replace(/\s+/g, "").trim();
+      if (!s) return null;
+      if (s === "1" || s === "매우우수" || s === "매우잘함" || s === "상") return 1;
+      if (s === "2" || s === "우수" || s === "잘함") return 2;
+      if (s === "3" || s === "보통" || s === "중") return 3;
+      if (s === "4" || s === "노력요함" || s === "하") return 4;
+      return null;
+    }
+
+    function handleNeisScoreFileChange(event) {
+      const files = event.target.files ? Array.from(event.target.files) : [];
+      if (files.length > 0) processNeisScoreFiles(files);
+      event.target.value = "";
+    }
+
+    function readSingleNeisFileRows(file) {
+      return new Promise((resolve, reject) => {
+        const ext = file.name.split(".").pop().toLowerCase();
+        if (!["xlsx", "xls", "csv"].includes(ext)) {
+          reject(new Error(`'${file.name}'은(는) 지원하지 않는 형식입니다. (.xlsx, .xls, .csv만 지원)`));
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          try {
+            const data = new Uint8Array(e.target.result);
+            const workbook = XLSX.read(data, { type: "array" });
+            const sheet = workbook.Sheets[workbook.SheetNames[0]];
+            const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
+            resolve(rows);
+          } catch (err) {
+            reject(new Error(`'${file.name}' 읽기 오류: ${err.message}`));
+          }
+        };
+        reader.onerror = () => reject(new Error(`'${file.name}' 파일을 읽을 수 없습니다.`));
+        reader.readAsArrayBuffer(file);
+      });
+    }
+
+    function extractGradesFromNeisRows(rows, units, studentNoSet) {
+      let isNeisVertical = false;
+      let noCol = -1;
+      let levelCol = -1;
+
+      for (let r = 0; r < Math.min(rows.length, 30); r++) {
+        const rowStrs = rows[r].map(c => String(c || "").replace(/\s+/g, ""));
+        const foundNoIdx = rowStrs.findIndex(c => c === "반/번호" || c === "번호");
+        const foundLevelIdx = rowStrs.findIndex(c => c === "단계" || c === "성취수준");
+        if (foundNoIdx !== -1 && foundLevelIdx !== -1) {
+          isNeisVertical = true;
+          noCol = foundNoIdx;
+          levelCol = foundLevelIdx;
+          break;
+        }
+      }
+
+      const studentGradesMap = {};
+
+      if (isNeisVertical) {
+        let currentNo = null;
+        for (let r = 0; r < rows.length; r++) {
+          const row = rows[r];
+          const rowJoined = row.map(c => String(c || "").trim()).join("");
+          if (!rowJoined) continue;
+
+          const cellNoRaw = String(row[noCol] || "").trim();
+          const cellLevelRaw = String(row[levelCol] || "").trim();
+
+          if (cellNoRaw.replace(/\s+/g, "") === "반/번호" || cellNoRaw.replace(/\s+/g, "") === "번호") {
+            continue;
+          }
+          if (rowJoined.includes("초등학교") || /^\d+\s*\/\s*\d+$/.test(cellNoRaw)) {
+            continue;
+          }
+
+          let parsedNo = null;
+          if (cellNoRaw !== "") {
+            const nums = cellNoRaw.match(/\d+/g);
+            if (nums && nums.length > 0) {
+              parsedNo = Number(nums[nums.length - 1]);
+            }
+          }
+
+          const parsedGrade = parseNeisGradeValue(cellLevelRaw);
+
+          if (parsedNo !== null && studentNoSet.has(parsedNo)) {
+            currentNo = parsedNo;
+            if (!studentGradesMap[currentNo]) {
+              studentGradesMap[currentNo] = [];
+            }
+            if (parsedGrade !== null) {
+              studentGradesMap[currentNo].push(parsedGrade);
+            }
+          } else if (currentNo !== null && parsedGrade !== null) {
+            studentGradesMap[currentNo].push(parsedGrade);
+          }
+        }
+      } else {
+        for (let r = 0; r < rows.length; r++) {
+          const row = rows[r];
+          const nums = String(row[0] || "").trim().match(/\d+/g);
+          if (!nums) continue;
+          const no = Number(nums[nums.length - 1]);
+          if (!studentNoSet.has(no)) continue;
+
+          const grades = [];
+          for (let c = 1; c < row.length; c++) {
+            const g = parseNeisGradeValue(row[c]);
+            if (g !== null) grades.push(g);
+          }
+          if (grades.length > 0) {
+            studentGradesMap[no] = grades;
+          }
+        }
+      }
+
+      return studentGradesMap;
+    }
+
+    async function processNeisScoreFiles(fileList) {
+      const files = Array.isArray(fileList) ? fileList : Array.from(fileList || []);
+      if (files.length === 0) return;
+
+      const selectedSub = document.getElementById("activeSubjectSelect").value;
+      const mainDb = loadJson(STORAGE_KEYS.MAIN_DB, {});
+      const students = loadJson(STORAGE_KEYS.STUDENTS, []);
+
+      if (Object.keys(mainDb).length === 0) {
+        return alert("먼저 2단계에서 과목 DB를 반영해 주세요.");
+      }
+      if (students.length === 0) {
+        return alert("먼저 1단계에서 학생 명렬표를 등록해 주세요.");
+      }
+
+      const studentNoSet = new Set(students.map(s => Number(s.no)));
+      const allScores = loadJson(STORAGE_KEYS.SCORES_DATA, {});
+      const summaries = [];
+      const errors = [];
+      let lastAppliedSub = "";
+
+      for (let i = 0; i < files.length; i++) {
+        const f = files[i];
+        try {
+          const rows = await readSingleNeisFileRows(f);
+          const sub = detectSubjectFromNeisRows(rows, f.name, mainDb, selectedSub);
+          if (!sub || !mainDb[sub]) {
+            errors.push(`'${f.name}': 일치하는 교과 DB를 찾지 못했습니다.`);
+            continue;
+          }
+
+          const units = mainDb[sub];
+          const studentGradesMap = extractGradesFromNeisRows(rows, units, studentNoSet);
+          const matchedNos = Object.keys(studentGradesMap).map(Number);
+
+          if (matchedNos.length === 0) {
+            errors.push(`'${f.name}'(${sub}): 명렬표 번호와 일치하는 평가 단계를 찾지 못했습니다.`);
+            continue;
+          }
+
+          if (!allScores[sub]) allScores[sub] = {};
+          let appliedCount = 0;
+
+          matchedNos.forEach(no => {
+            const gList = studentGradesMap[no];
+            if (!gList || gList.length === 0) return;
+            if (!allScores[sub][no]) {
+              allScores[sub][no] = { grades: {}, report: "", modified: false, manualEdited: false, variantOffset: 0 };
+            }
+            units.forEach((u, uIdx) => {
+              if (uIdx < gList.length) {
+                allScores[sub][no].grades[u.unitName] = gList[uIdx];
+              }
+            });
+            allScores[sub][no].modified = true;
+            appliedCount++;
+          });
+
+          lastAppliedSub = sub;
+          const itemCount = studentGradesMap[matchedNos[0]].length;
+          summaries.push(`${sub} ${appliedCount}명(${itemCount}개 항목)`);
+        } catch (err) {
+          errors.push(err.message);
+        }
+      }
+
+      if (summaries.length > 0) {
+        saveJson(STORAGE_KEYS.SCORES_DATA, allScores);
+        const selectEl = document.getElementById("activeSubjectSelect");
+        if (selectEl && lastAppliedSub && selectEl.value !== lastAppliedSub) {
+          selectEl.value = lastAppliedSub;
+        }
+        handleSelectSubjectTab();
+      }
+
+      if (summaries.length > 0 && errors.length === 0) {
+        showStatus(`총 ${summaries.length}개 파일 반영 완료: ${summaries.join(" · ")}`, 5000);
+      } else if (summaries.length > 0 && errors.length > 0) {
+        showStatus(`일부 반영 완료 (${summaries.join(" · ")}) · 확인 필요 ${errors.length}건`, 5000);
+        alert("일부 파일은 반영되었으나 확인이 필요한 항목이 있습니다:\n\n" + errors.join("\n"));
+      } else {
+        alert("점수를 반영하지 못했습니다:\n\n" + errors.join("\n"));
+      }
+    }
+
+    // 엑셀 내용(성취기준 코드, 평가요소/영역, 상단 제목 등)으로 알맞은 교과 자동 판별
+    function detectSubjectFromNeisRows(rows, fileName, mainDb, fallbackSub) {
+      const subjects = Object.keys(mainDb || {});
+      if (subjects.length === 0) return fallbackSub;
+
+      // 1) 성취기준 교과 코드 매핑 (예: [4국01-06] -> 국어, [4사02-01] -> 사회)
+      const codePrefixMap = {
+        "국": ["국어"],
+        "사": ["사회"],
+        "도": ["도덕"],
+        "수": ["수학"],
+        "과": ["과학"],
+        "실": ["실과"],
+        "체": ["체육"],
+        "음": ["음악"],
+        "미": ["미술"],
+        "영": ["영어"],
+        "바": ["바른 생활", "바른생활"],
+        "슬": ["슬기로운 생활", "슬기로운생활"],
+        "즐": ["즐거운 생활", "즐거운생활"],
+        "통": ["통합", "바른 생활", "슬기로운 생활", "즐거운 생활"]
+      };
+
+      const rawTextSample = rows.slice(0, 80)
+        .map(r => r.map(c => String(c || "")).join(" "))
+        .join("\n");
+      const normSample = rawTextSample.replace(/\s+/g, "");
+
+      // 성취기준 코드 패턴 [학년+교과약자+숫자] 탐지
+      const codeMatches = normSample.match(/\[[1-6]([국사도수과실체음미영바슬즐통])\d{2}-\d{2}\]/g);
+      if (codeMatches && codeMatches.length > 0) {
+        const codeCounts = {};
+        codeMatches.forEach(m => {
+          const ch = m.charAt(2);
+          codeCounts[ch] = (codeCounts[ch] || 0) + 1;
+        });
+        const topCode = Object.keys(codeCounts).sort((a, b) => codeCounts[b] - codeCounts[a])[0];
+        const candidates = codePrefixMap[topCode] || [];
+        for (const cand of candidates) {
+          const matchedSub = subjects.find(s => s.replace(/\s+/g, "").includes(cand.replace(/\s+/g, "")));
+          if (matchedSub) return matchedSub;
+        }
+      }
+
+      // 2) 등록된 과목별 단원명/평가요소 키워드 매칭 점수 계산
+      const scores = {};
+      subjects.forEach(s => { scores[s] = 0; });
+
+      // 상단 1~6행 제목 및 파일명에서 과목명 포함 여부 확인
+      const headerArea = rows.slice(0, 6).map(r => r.join(" ")).join(" ") + " " + String(fileName || "");
+      const normHeader = headerArea.replace(/\s+/g, "");
+      subjects.forEach(s => {
+        const normSub = s.replace(/\s+/g, "");
+        if (normSub.length >= 2 && normHeader.includes(normSub)) {
+          scores[s] += 25;
+        }
+      });
+
+      // 각 과목의 단원명 핵심 어절이 엑셀 내용(평가요소/영역 등)에 얼마나 등장하는지 채점
+      subjects.forEach(s => {
+        const unitList = mainDb[s] || [];
+        unitList.forEach(u => {
+          const cleanUnit = String(u.unitName || "")
+            .replace(/^\d+[.)\s-]*/, "")
+            .replace(/\s+/g, "");
+          if (cleanUnit.length >= 3 && normSample.includes(cleanUnit)) {
+            scores[s] += 15;
+          }
+          const tokens = String(u.unitName || "")
+            .replace(/^\d+[.)\s-]*/, "")
+            .split(/[\s(),./-]+/)
+            .filter(t => t.length >= 2 && !["하기", "알기", "이해", "탐구", "활동", "평가"].includes(t));
+          tokens.forEach(tok => {
+            if (normSample.includes(tok)) {
+              scores[s] += 3;
+            }
+          });
+        });
+      });
+
+      const bestSub = subjects.slice().sort((a, b) => scores[b] - scores[a])[0];
+      if (bestSub && scores[bestSub] > 0) {
+        return bestSub;
+      }
+      return fallbackSub;
+    }
+
+    function autoResizeTextarea(el) {
+      el.style.height = "auto";
+      el.style.height = Math.max(58, el.scrollHeight + 2) + "px";
+    }
+
+    function handleSelectSubjectTab() {
+      const container = document.getElementById("scoreGridContainer");
+      container.textContent = "";
+
+      const sub = document.getElementById("activeSubjectSelect").value;
+      const mainDb = loadJson(STORAGE_KEYS.MAIN_DB, {});
+      const students = loadJson(STORAGE_KEYS.STUDENTS, []);
+
+      if (!sub || !mainDb[sub]) {
+        const p = document.createElement("p");
+        p.className = "help";
+        p.textContent = "2단계에서 과목 DB를 먼저 반영하면 여기에 점수 입력 표가 나타납니다.";
+        container.appendChild(p);
+        return;
+      }
+      if (students.length === 0) {
+        const p = document.createElement("p");
+        p.className = "help";
+        p.textContent = "1단계에서 학생 명렬표를 먼저 등록해 주세요.";
+        container.appendChild(p);
+        return;
+      }
+
+      const units = mainDb[sub];
+      const scoresData = loadJson(STORAGE_KEYS.SCORES_DATA, {});
+      const subScores = scoresData[sub] || {};
+
+      const wrap = document.createElement("div");
+      wrap.className = "grid-wrapper";
+      const table = document.createElement("table");
+      table.className = "score-table";
+
+      // 헤더
+      const thead = document.createElement("thead");
+      const headTr = document.createElement("tr");
+      ["번호", "성명", ...units.map(u => u.unitName), "교과별 종합 평어 (직접 수정 가능)", "개별 산출"].forEach(hText => {
+        const th = document.createElement("th");
+        th.textContent = hText;
+        headTr.appendChild(th);
+      });
+      thead.appendChild(headTr);
+      table.appendChild(thead);
+
+      // 본문
+      const tbody = document.createElement("tbody");
+      students.forEach((stu, rowIdx) => {
+        const tr = document.createElement("tr");
+        const stuRecord = subScores[stu.no] || {
+          grades: {},
+          report: "",
+          modified: false,
+          manualEdited: false,
+          variantOffset: 0
+        };
+
+        const tdNo = document.createElement("td");
+        tdNo.className = "center";
+        tdNo.textContent = stu.no;
+        tr.appendChild(tdNo);
+
+        const tdName = document.createElement("td");
+        tdName.className = "center";
+        tdName.textContent = stu.name;
+        if (stuRecord.modified && stuRecord.report) {
+          const tag = document.createElement("span");
+          tag.className = "modified-tag";
+          tag.textContent = "점수수정됨";
+          tdName.appendChild(tag);
+        }
+        tr.appendChild(tdName);
+
+        units.forEach((u, colIdx) => {
+          const tdGrade = document.createElement("td");
+          tdGrade.className = "center";
+          const inp = document.createElement("input");
+          inp.type = "text";
+          inp.maxLength = 1;
+          inp.className = "grade-input";
+          inp.dataset.row = String(rowIdx);
+          inp.dataset.col = String(colIdx);
+
+          const savedVal = (stuRecord.grades || {})[u.unitName];
+          inp.value = savedVal ? String(savedVal) : "";
+
+          inp.addEventListener("input", () => {
+            const v = inp.value.trim();
+            if (v !== "" && !["1", "2", "3", "4"].includes(v)) {
+              inp.value = "";
+              showStatus("평가 등급은 1, 2, 3, 4 중 하나만 입력할 수 있습니다.", 2000);
+              return;
+            }
+            const allScores = loadJson(STORAGE_KEYS.SCORES_DATA, {});
+            if (!allScores[sub]) allScores[sub] = {};
+            if (!allScores[sub][stu.no]) {
+              allScores[sub][stu.no] = { grades: {}, report: "", modified: false, manualEdited: false, variantOffset: 0 };
+            }
+
+            const prevVal = allScores[sub][stu.no].grades[u.unitName];
+            const nextVal = v === "" ? undefined : Number(v);
+
+            if (prevVal !== nextVal) {
+              if (nextVal === undefined) {
+                delete allScores[sub][stu.no].grades[u.unitName];
+              } else {
+                allScores[sub][stu.no].grades[u.unitName] = nextVal;
+              }
+              allScores[sub][stu.no].modified = true;
+              saveJson(STORAGE_KEYS.SCORES_DATA, allScores);
+            }
+          });
+
+          inp.addEventListener("keydown", e => {
+            let nextRow = rowIdx;
+            let nextCol = colIdx;
+
+            if (e.key === "ArrowUp") {
+              e.preventDefault();
+              nextRow = Math.max(0, rowIdx - 1);
+            } else if (e.key === "ArrowDown" || e.key === "Enter") {
+              e.preventDefault();
+              nextRow = Math.min(students.length - 1, rowIdx + 1);
+            } else if (e.key === "ArrowLeft") {
+              e.preventDefault();
+              if (colIdx > 0) {
+                nextCol = colIdx - 1;
+              } else if (rowIdx > 0) {
+                nextRow = rowIdx - 1;
+                nextCol = units.length - 1;
+              }
+            } else if (e.key === "ArrowRight") {
+              e.preventDefault();
+              if (colIdx < units.length - 1) {
+                nextCol = colIdx + 1;
+              } else if (rowIdx < students.length - 1) {
+                nextRow = rowIdx + 1;
+                nextCol = 0;
+              }
+            } else {
+              return;
+            }
+
+            const targetInput = tbody.querySelector(`input.grade-input[data-row="${nextRow}"][data-col="${nextCol}"]`);
+            if (targetInput) {
+              targetInput.focus();
+              targetInput.select();
+            }
+          });
+
+          tdGrade.appendChild(inp);
+          tr.appendChild(tdGrade);
+        });
+
+        // 교과별 종합 평어 직접 수정용 textarea 셀
+        const tdReport = document.createElement("td");
+        tdReport.className = "report-cell";
+
+        const editor = document.createElement("textarea");
+        editor.className = "report-editor";
+        editor.placeholder = "점수를 입력하고 산출하거나, 이곳에 직접 평어를 입력·수정하세요.";
+        editor.value = stuRecord.report || "";
+
+        const metaRow = document.createElement("div");
+        metaRow.className = "report-meta";
+
+        const statusTag = document.createElement("span");
+        if (stuRecord.manualEdited && stuRecord.report) {
+          statusTag.className = "manual-tag";
+          statusTag.textContent = "직접 수정됨 (자동 저장)";
+        } else {
+          statusTag.textContent = stuRecord.report ? "자동 산출됨 (클릭하여 수정 가능)" : "";
+        }
+
+        const charCountSpan = document.createElement("span");
+        charCountSpan.textContent = `글자 수: ${(stuRecord.report || "").length}자`;
+
+        editor.addEventListener("input", () => {
+          autoResizeTextarea(editor);
+          const newText = editor.value;
+          charCountSpan.textContent = `글자 수: ${newText.length}자`;
+
+          const allScores = loadJson(STORAGE_KEYS.SCORES_DATA, {});
+          if (!allScores[sub]) allScores[sub] = {};
+          if (!allScores[sub][stu.no]) {
+            allScores[sub][stu.no] = { grades: {}, report: "", modified: false, manualEdited: false, variantOffset: 0 };
+          }
+          allScores[sub][stu.no].report = newText;
+          allScores[sub][stu.no].manualEdited = newText.trim().length > 0;
+          allScores[sub][stu.no].modified = false;
+          saveJson(STORAGE_KEYS.SCORES_DATA, allScores);
+
+          if (newText.trim().length > 0) {
+            statusTag.className = "manual-tag";
+            statusTag.textContent = "직접 수정됨 (자동 저장)";
+          } else {
+            statusTag.className = "";
+            statusTag.textContent = "";
+          }
+        });
+
+        metaRow.appendChild(statusTag);
+        metaRow.appendChild(charCountSpan);
+        tdReport.appendChild(editor);
+        tdReport.appendChild(metaRow);
+        tr.appendChild(tdReport);
+
+        // 특정 학생만 다시 산출하는 개별 버튼
+        const tdAction = document.createElement("td");
+        tdAction.className = "center";
+        const singleBtn = document.createElement("button");
+        singleBtn.className = "mini-btn";
+        singleBtn.textContent = "재산출";
+        singleBtn.title = `${stu.name} 학생의 평어만 새로 산출합니다`;
+        singleBtn.onclick = () => handleRegenerateSingleStudent(sub, stu);
+        tdAction.appendChild(singleBtn);
+        tr.appendChild(tdAction);
+
+        tbody.appendChild(tr);
+
+        requestAnimationFrame(() => autoResizeTextarea(editor));
+      });
+
+      table.appendChild(tbody);
+      wrap.appendChild(table);
+      container.appendChild(wrap);
+    }
+
+    function handlePasteScoresPrompt() {
+      const sub = document.getElementById("activeSubjectSelect").value;
+      const mainDb = loadJson(STORAGE_KEYS.MAIN_DB, {});
+      const students = loadJson(STORAGE_KEYS.STUDENTS, []);
+      if (!sub || !mainDb[sub] || students.length === 0) {
+        return alert("먼저 학생 명렬표와 과목 DB를 등록해 주세요.");
+      }
+
+      const units = mainDb[sub];
+      const pasted = prompt(
+        `[${sub}] 과목의 단원 점수 열(${units.map(u => u.unitName).join(", ")})을 엑셀에서 복사(Ctrl+C)한 뒤 아래에 붙여넣으세요.\n` +
+        `(총 ${students.length}명 순서대로 탭으로 구분된 1~4 숫자)`
+      );
+      if (!pasted) return;
+
+      const lines = pasted.split(/\r?\n/).filter(l => l.trim().length > 0);
+      const allScores = loadJson(STORAGE_KEYS.SCORES_DATA, {});
+      if (!allScores[sub]) allScores[sub] = {};
+
+      let appliedRows = 0;
+      for (let r = 0; r < Math.min(lines.length, students.length); r++) {
+        const stu = students[r];
+        const cols = lines[r].split("\t");
+        if (!allScores[sub][stu.no]) {
+          allScores[sub][stu.no] = { grades: {}, report: "", modified: false, manualEdited: false, variantOffset: 0 };
+        }
+        units.forEach((u, uIdx) => {
+          const val = String(cols[uIdx] || "").trim();
+          const parsedGrade = parseNeisGradeValue(val);
+          if (parsedGrade !== null) {
+            allScores[sub][stu.no].grades[u.unitName] = parsedGrade;
+            allScores[sub][stu.no].modified = true;
+          }
+        });
+        appliedRows++;
+      }
+
+      saveJson(STORAGE_KEYS.SCORES_DATA, allScores);
+      handleSelectSubjectTab();
+      showStatus(`[${sub}] ${appliedRows}명의 점수가 반영되었습니다.`, 3000);
+    }
+
+    function buildStudentSentence(units, studentNo, gradesObj, variantOffset) {
+      const unitCount = units.length;
+      const scores = [];
+
+      units.forEach((uObj, tabUnitIdx) => {
+        const val = Number((gradesObj || {})[uObj.unitName]);
+        if ([1, 2, 3, 4].includes(val)) {
+          scores.push({ tabUnitIdx, grade: val });
+        }
+      });
+
+      if (scores.length === 0) return "";
+
+      const mod = studentNo % 3;
+      let priorityOrder = [];
+      if (unitCount === 4) {
+        if (mod === 1) priorityOrder = [0, 1, 2, 3];
+        else if (mod === 2) priorityOrder = [1, 2, 3, 0];
+        else priorityOrder = [2, 3, 0, 1];
+      } else if (unitCount === 3) {
+        if (mod === 1) priorityOrder = [0, 1, 2];
+        else if (mod === 2) priorityOrder = [1, 2, 0];
+        else priorityOrder = [2, 0, 1];
+      } else {
+        for (let i = 0; i < unitCount; i++) {
+          priorityOrder.push((i + (studentNo - 1)) % unitCount);
+        }
+      }
+
+      scores.sort((a, b) => {
+        if (a.grade !== b.grade) return a.grade - b.grade;
+        return priorityOrder.indexOf(a.tabUnitIdx) - priorityOrder.indexOf(b.tabUnitIdx);
+      });
+
+      const pickCount = unitCount === 1 ? 1 : Math.min(2, scores.length);
+      const selected = scores.slice(0, pickCount);
+      selected.sort((a, b) => a.tabUnitIdx - b.tabUnitIdx);
+
+      const offset = Number(variantOffset) || 0;
+      const sentences = selected.map(item => {
+        const bank = units[item.tabUnitIdx].phrases[String(item.grade)] || [];
+        if (bank.length === 0) return "";
+        const idx = ((studentNo - 1) + offset) % bank.length;
+        let single = String(bank[idx] || "").trim();
+        // 기존 DB에 한 슬롯당 2문장이 들어간 경우 첫 번째 1문장만 안전하게 추출
+        const m = single.match(/^(.+?(?:함|임))\.(?:\s+.+)?$/);
+        if (m) {
+          single = m[1] + ".";
+        }
+        return single;
+      }).filter(Boolean);
+
+      return sentences.join(" ");
+    }
+
+    // 특정 학생 1명만 다시 산출
+    function handleRegenerateSingleStudent(subjectName, stu) {
+      const mainDb = loadJson(STORAGE_KEYS.MAIN_DB, {});
+      const allScores = loadJson(STORAGE_KEYS.SCORES_DATA, {});
+      const units = mainDb[subjectName] || [];
+      if (units.length === 0) return;
+
+      if (!allScores[subjectName]) allScores[subjectName] = {};
+      if (!allScores[subjectName][stu.no]) {
+        allScores[subjectName][stu.no] = { grades: {}, report: "", modified: false, manualEdited: false, variantOffset: 0 };
+      }
+
+      const record = allScores[subjectName][stu.no];
+      if (!record.modified && record.report) {
+        record.variantOffset = ((Number(record.variantOffset) || 0) + 1);
+      }
+
+      const newReport = buildStudentSentence(units, Number(stu.no), record.grades, record.variantOffset);
+      if (!newReport) {
+        return alert(`${stu.no}번 ${stu.name} 학생의 단원 점수가 입력되지 않았습니다. 1~4 등급을 먼저 입력해 주세요.`);
+      }
+
+      record.report = newReport;
+      record.modified = false;
+      record.manualEdited = false;
+      saveJson(STORAGE_KEYS.SCORES_DATA, allScores);
+
+      handleSelectSubjectTab();
+      showReportBox([`✅ [${subjectName}] ${stu.no}번 ${stu.name} 학생의 평어가 새로 산출되었습니다.`]);
+    }
+
+    // 과목 전체 일괄 산출
+    function computeSubjectReports(subjectName, allowForceOverwrite) {
+      const mainDb = loadJson(STORAGE_KEYS.MAIN_DB, {});
+      const students = loadJson(STORAGE_KEYS.STUDENTS, []);
+      const allScores = loadJson(STORAGE_KEYS.SCORES_DATA, {});
+
+      const units = mainDb[subjectName] || [];
+      if (units.length === 0 || students.length === 0) return { written: 0, preserved: 0 };
+
+      if (!allScores[subjectName]) allScores[subjectName] = {};
+      let written = 0;
+      let preserved = 0;
+
+      students.forEach(stu => {
+        const studentNo = Number(stu.no);
+        if (!allScores[subjectName][studentNo]) {
+          allScores[subjectName][studentNo] = { grades: {}, report: "", modified: false, manualEdited: false, variantOffset: 0 };
+        }
+        const record = allScores[subjectName][studentNo];
+        const existingReport = String(record.report || "").trim();
+        const isScoreModified = Boolean(record.modified);
+
+        if (existingReport !== "" && !isScoreModified && !allowForceOverwrite) {
+          preserved++;
+          return;
+        }
+
+        const newReport = buildStudentSentence(units, studentNo, record.grades, record.variantOffset);
+        if (!newReport) {
+          if (allowForceOverwrite || isScoreModified) {
+            record.report = "";
+            record.modified = false;
+            record.manualEdited = false;
+          }
+          return;
+        }
+
+        record.report = newReport;
+        record.modified = false;
+        record.manualEdited = false;
+        written++;
+      });
+
+      saveJson(STORAGE_KEYS.SCORES_DATA, allScores);
+      return { written, preserved };
+    }
+
+    function handleGenerateCurrentSubjectReport() {
+      const sub = document.getElementById("activeSubjectSelect").value;
+      if (!sub) return alert("과목을 먼저 선택해 주세요.");
+      const allowForceOverwrite = document.getElementById("overwriteReportsCheck").checked;
+      const res = computeSubjectReports(sub, allowForceOverwrite);
+      handleSelectSubjectTab();
+      showReportBox([`✅ [${sub}] 평어 산출 완료: 새로 기록·갱신 ${res.written}명 / 기존·직접 수정 평어 유지 ${res.preserved}명`]);
+    }
+
+    function handleGenerateAllReports() {
+      const mainDb = loadJson(STORAGE_KEYS.MAIN_DB, {});
+      const subjects = Object.keys(mainDb);
+      if (subjects.length === 0) return alert("등록된 과목 DB가 없습니다.");
+      const allowForceOverwrite = document.getElementById("overwriteReportsCheck").checked;
+      const lines = [];
+      subjects.forEach(sub => {
+        const res = computeSubjectReports(sub, allowForceOverwrite);
+        lines.push(`✅ [${sub}] 새로 기록·갱신 ${res.written}명 / 기존·직접 수정 평어 유지 ${res.preserved}명`);
+      });
+      handleSelectSubjectTab();
+      showReportBox(lines);
+    }
+
+    function showReportBox(lines) {
+      const box = document.getElementById("reportResultBox");
+      box.textContent = "";
+      box.style.display = "block";
+      lines.forEach(line => {
+        const div = document.createElement("div");
+        div.style.fontSize = "13.5px";
+        div.style.fontWeight = "600";
+        div.style.marginBottom = "4px";
+        div.textContent = line;
+        box.appendChild(div);
+      });
+    }
+
+    // ==========================================================================
+    // 엑셀(.xlsx) 내보내기: [전과목_한눈에_보기] 요약 시트(1번 탭) + 과목별 상세 시트
+    // ==========================================================================
+    function handleDownloadExcel() {
+      const mainDb = loadJson(STORAGE_KEYS.MAIN_DB, {});
+      const students = loadJson(STORAGE_KEYS.STUDENTS, []);
+      const allScores = loadJson(STORAGE_KEYS.SCORES_DATA, {});
+      const subjects = Object.keys(mainDb);
+
+      if (subjects.length === 0 || students.length === 0) {
+        return alert("내보낼 학생 명렬표 또는 과목 데이터가 없습니다.");
+      }
+
+      const headerColors = [
+        "5C6BC0", "26A69A", "66BB6A", "FFA726", "EF5350",
+        "AB47BC", "29B6F6", "8D6E63", "78909C"
+      ];
+
+      const thinBorder = {
+        top: { style: "thin", color: { rgb: "CBD5E1" } },
+        bottom: { style: "thin", color: { rgb: "CBD5E1" } },
+        left: { style: "thin", color: { rgb: "CBD5E1" } },
+        right: { style: "thin", color: { rgb: "CBD5E1" } }
+      };
+
+      const mediumBottomBorder = {
+        top: { style: "thin", color: { rgb: "242138" } },
+        bottom: { style: "medium", color: { rgb: "242138" } },
+        left: { style: "thin", color: { rgb: "242138" } },
+        right: { style: "thin", color: { rgb: "242138" } }
+      };
+
+      const wb = XLSX.utils.book_new();
+
+      // [1번 시트] 전과목_한눈에_보기 요약 시트
+      const summaryHeader = ["번호", "성명", ...subjects];
+      const summaryTotalCols = summaryHeader.length;
+      const summaryRows = [summaryHeader];
+
+      students.forEach(stu => {
+        const subjectReports = subjects.map(sub => {
+          const rec = (allScores[sub] && allScores[sub][stu.no]) ? allScores[sub][stu.no] : { report: "" };
+          return rec.report || "";
+        });
+        summaryRows.push([stu.no, stu.name, ...subjectReports]);
+      });
+
+      const summaryWs = XLSX.utils.aoa_to_sheet(summaryRows);
+
+      for (let c = 0; c < summaryTotalCols; c++) {
+        const cellRef = XLSX.utils.encode_cell({ r: 0, c: c });
+        if (!summaryWs[cellRef]) continue;
+        summaryWs[cellRef].s = {
+          fill: { fgColor: { rgb: "3949AB" } },
+          font: { name: "맑은 고딕", sz: 11, bold: true, color: { rgb: "FFFFFF" } },
+          alignment: { horizontal: "center", vertical: "center", wrapText: true },
+          border: mediumBottomBorder
+        };
+      }
+
+      for (let r = 1; r <= students.length; r++) {
+        const isEvenRow = (r % 2 === 0);
+        const rowBg = isEvenRow ? "F8FAFC" : "FFFFFF";
+
+        for (let c = 0; c < summaryTotalCols; c++) {
+          const cellRef = XLSX.utils.encode_cell({ r: r, c: c });
+          if (!summaryWs[cellRef]) summaryWs[cellRef] = { t: "s", v: "" };
+          const isSubjectCol = (c >= 2);
+          const isNameCol = (c === 1);
+
+          summaryWs[cellRef].s = {
+            fill: { fgColor: { rgb: isSubjectCol ? (isEvenRow ? "FFFDF5" : "FFFFFF") : rowBg } },
+            font: {
+              name: "맑은 고딕",
+              sz: 10.5,
+              bold: isNameCol,
+              color: { rgb: "1E293B" }
+            },
+            alignment: {
+              horizontal: isSubjectCol ? "left" : "center",
+              vertical: "center",
+              wrapText: isSubjectCol
+            },
+            border: thinBorder
+          };
+        }
+      }
+
+      summaryWs["!cols"] = [
+        { wch: 7 },
+        { wch: 11 },
+        ...subjects.map(() => ({ wch: 52 }))
+      ];
+
+      const summaryRowHeights = [{ hpt: 32 }];
+      for (let r = 1; r <= students.length; r++) {
+        let maxLines = 2;
+        for (let c = 2; c < summaryTotalCols; c++) {
+          const txt = String(summaryRows[r][c] || "");
+          const lines = Math.ceil(txt.length / 30);
+          if (lines > maxLines) maxLines = lines;
+        }
+        summaryRowHeights.push({ hpt: Math.max(42, maxLines * 18) });
+      }
+      summaryWs["!rows"] = summaryRowHeights;
+
+      XLSX.utils.book_append_sheet(wb, summaryWs, "전과목_한눈에_보기");
+
+      // [2~N번 시트] 과목별 상세 시트
+      const usedSheetNames = new Set(["전과목_한눈에_보기"]);
+
+      subjects.forEach((sub, sIdx) => {
+        const units = mainDb[sub];
+        const subScores = allScores[sub] || {};
+        const header = ["번호", "성명", ...units.map(u => u.unitName), "교과별 종합 평어"];
+        const totalCols = header.length;
+        const rows = [header];
+
+        students.forEach(stu => {
+          const rec = subScores[stu.no] || { grades: {}, report: "" };
+          const gradeCells = units.map(u => (rec.grades && rec.grades[u.unitName]) ? rec.grades[u.unitName] : "");
+          rows.push([stu.no, stu.name, ...gradeCells, rec.report || ""]);
+        });
+
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        const headerBg = headerColors[sIdx % headerColors.length];
+
+        for (let c = 0; c < totalCols; c++) {
+          const cellRef = XLSX.utils.encode_cell({ r: 0, c: c });
+          if (!ws[cellRef]) continue;
+          ws[cellRef].s = {
+            fill: { fgColor: { rgb: headerBg } },
+            font: { name: "맑은 고딕", sz: 11, bold: true, color: { rgb: "FFFFFF" } },
+            alignment: { horizontal: "center", vertical: "center", wrapText: true },
+            border: mediumBottomBorder
+          };
+        }
+
+        for (let r = 1; r <= students.length; r++) {
+          const isEvenRow = (r % 2 === 0);
+          const rowBg = isEvenRow ? "F8FAFC" : "FFFFFF";
+
+          for (let c = 0; c < totalCols; c++) {
+            const cellRef = XLSX.utils.encode_cell({ r: r, c: c });
+            if (!ws[cellRef]) ws[cellRef] = { t: "s", v: "" };
+
+            const isReportCol = (c === totalCols - 1);
+            const isNameCol = (c === 1);
+
+            ws[cellRef].s = {
+              fill: { fgColor: { rgb: isReportCol ? (isEvenRow ? "FFFDF5" : "FFFFFF") : rowBg } },
+              font: {
+                name: "맑은 고딕",
+                sz: 10.5,
+                bold: isNameCol,
+                color: { rgb: "1E293B" }
+              },
+              alignment: {
+                horizontal: isReportCol ? "left" : "center",
+                vertical: "center",
+                wrapText: isReportCol
+              },
+              border: thinBorder
+            };
+          }
+        }
+
+        ws["!cols"] = [
+          { wch: 7 },
+          { wch: 11 },
+          ...units.map(() => ({ wch: 22 })),
+          { wch: 80 }
+        ];
+
+        const rowHeights = [{ hpt: 30 }];
+        for (let r = 1; r <= students.length; r++) {
+          const reportText = String(rows[r][totalCols - 1] || "");
+          const estimatedLines = Math.max(2, Math.ceil(reportText.length / 46));
+          rowHeights.push({ hpt: Math.max(36, estimatedLines * 18) });
+        }
+        ws["!rows"] = rowHeights;
+
+        let safeSheetName = sub.replace(/[\\/?*\[\]:]/g, "_").slice(0, 31) || `과목_${sIdx + 1}`;
+        while (usedSheetNames.has(safeSheetName)) {
+          safeSheetName = safeSheetName.slice(0, 28) + "_" + (sIdx + 1);
+        }
+        usedSheetNames.add(safeSheetName);
+        XLSX.utils.book_append_sheet(wb, ws, safeSheetName);
+      });
+
+      const termLabel = (localStorage.getItem(STORAGE_KEYS.TERM_LABEL) || "").trim();
+      const fileName = (termLabel ? termLabel.replace(/\s+/g, "_") + "_" : "") + "민주쌤_교과별_종합평어.xlsx";
+      XLSX.writeFile(wb, fileName);
+      showStatus(`엑셀 파일(${fileName})에 [전과목_한눈에_보기] 및 과목별 시트가 저장되었습니다.`, 4000);
+    }
+  </script>
+</body>
+</html>
